@@ -1,7 +1,9 @@
-# Every pull request, on the box's system (aarch64-linux), whose builds of core's plugin-check
-# the `bmabsout` Cachix serves: every check of the flake (each bundle built, core's plugin-check
+# Every pull request, on the box's system (aarch64-linux), with the `bmabsout` Cachix core's
+# builds come from: every check of the flake (each bundle built, core's plugin-check
 # over each, the vendored contract against its lock and core's files, cargo test, clippy -D
-# warnings and rustfmt), then each bundle built a second time and its bytes compared.
+# warnings and rustfmt, and the merge gate's own test), then each bundle built a second time and
+# its bytes compared. Core's binary, which its plugin-check runs, is compiled here where the cache
+# does not hold it, so the job has the time core's publication takes.
 name: CI
 
 on:
@@ -13,7 +15,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
