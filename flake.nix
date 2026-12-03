@@ -152,6 +152,11 @@
             ${lib.concatMapStrings (refusal: "echo ${lib.escapeShellArg refusal} >&2\n") refusals}
             ${if refusals == [ ] then "touch \"$out\"" else "exit 1"}
           '';
+          # The merge gate against invented terms.
+          pr-scan = pkgs.runCommand "pr-scan" { nativeBuildInputs = [ pkgs.git pkgs.perl ]; } ''
+            HOME="$TMPDIR" bash ${./scripts}/test-pr-scan.sh
+            touch "$out"
+          '';
           test = craneLib.cargoTest native;
           clippy = craneLib.cargoClippy (native // { cargoClippyExtraArgs = "--all-targets -- -D warnings"; });
           fmt = craneLib.cargoFmt common;
