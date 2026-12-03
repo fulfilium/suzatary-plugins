@@ -1,0 +1,43 @@
+# Every pull request, on the box's system (aarch64-linux), whose builds of core's plugin-check
+# the `bmabsout` Cachix serves: every check of the flake (each bundle built, core's plugin-check
+# over each, the vendored contract against its lock and core's files, cargo test, clippy -D
+# warnings and rustfmt), then each bundle built a second time and its bytes compared.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
+        with:
+          extra_nix_config: |
+            accept-flake-config = false
+            max-jobs = auto
+            extra-substituters = https://bmabsout.cachix.org
+            extra-trusted-public-keys = bmabsout.cachix.org-1:/GhCEayGQ3NHMIlJiUelQrLtHHXVdGjHtyDz32xNAo4=
+
+      - name: The flake's checks
+        run: nix flake check --no-update-lock-file --print-build-logs
+
+      # `--rebuild` builds the bundle again and fails where its output differs from the first.
+      - name: Each bundle again, compared byte for byte
+        run: |
+          set -euo pipefail
+          for plugin in plugins/*/; do
+            name="$(basename "$plugin")"
+            nix build --no-update-lock-file --no-link --rebuild ".#$name"
+            echo "$name: built twice, the same bytes"
+          done
