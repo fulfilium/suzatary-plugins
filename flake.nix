@@ -101,6 +101,13 @@
           '';
         };
 
+        # The digests a version is published by: each bundle's component and schema, as
+        # `sha256sum` prints them from the tree `plugins` builds.
+        sums = pkgs.runCommand "SHA256SUMS" { } ''
+          cd ${plugins}
+          sha256sum ${lib.concatMapStringsSep " " (name: with manifest name; "${name}/${component} ${name}/${schema}") names} >"$out"
+        '';
+
         # What `wit/contract.lock` says against the files: the vendored ones, and core's at the
         # commit the `suzatary-core` input pins.
         lock = lib.importTOML ./wit/contract.lock;
@@ -126,7 +133,7 @@
       in
       {
         packages = bundles // {
-          inherit plugins check plugin-check;
+          inherit plugins check plugin-check sums;
         };
 
         checks = bundles // {
@@ -135,6 +142,11 @@
             ${lib.concatMapStrings (name: ''
               ${lib.getExe plugin-check} ${bundles.${name}}/${name} >>"$out"
             '') names}
+          '';
+          # The committed SHA256SUMS is the build's.
+          sums = pkgs.runCommand "sums" { } ''
+            diff -u ${./SHA256SUMS} ${sums}
+            touch "$out"
           '';
           contract = pkgs.runCommand "contract" { } ''
             ${lib.concatMapStrings (refusal: "echo ${lib.escapeShellArg refusal} >&2\n") refusals}

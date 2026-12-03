@@ -1,0 +1,146 @@
+# EVERY PLUGIN'S BUNDLE, MADE ON GITHUB'S RUNNERS: for the box's system (aarch64-linux), `.#plugins`
+# (one directory per bundle: its manifest, component, schema and tapes) built from one commit of
+# main and pushed to the `bmabsout` Cachix the box substitutes from. A deployment names a bundle by
+# the commit and the digests in SHA256SUMS; its deploy fetches the bundle from the cache and
+# compiles none.
+#
+# The same shape as suzatary-core's publication.yml, and for the same reasons:
+#
+# WHO REACHES THE CACHE'S TOKEN. The code that reads the tree and the token are never in one job:
+# `build` holds no environment and no secret and hands its paths on as an artifact; `push` enters
+# the environment `cachix` on a fresh runner with main's checkout alone, and builds main's cachix
+# before it reads anything the build made. So a build the tree compromises can choose what one
+# push contains and never holds the token. The jobs refuse any other ref and any run the owner did
+# not start. A pull request never runs it.
+#
+# FOUND BY ITS RUN-NAME: core's scripts/publication-run.sh waits for `Publication cache <commit>`
+# and reads its build job's step by the name below, so a deploy waits for this repository's run as
+# it waits for core's.
+name: Publication cache
+run-name: Publication cache ${{ inputs.commit || github.sha }}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit of suzatary-plugins to build, a full commit id
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && github.triggering_actor == 'bmabsout' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      # The input reaches the shell through the environment alone, and anything
+      # but a full commit id stops the job.
+      - name: The commit
+        id: commit
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the input commit is no full commit id"; exit 1; }
+          echo "sha=$COMMIT" >>"$GITHUB_OUTPUT"
+
+      # The tree to build, apart, so nothing of it runs as a step.
+      - name: Checkout the tree to build
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+          path: tree
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
+        with:
+          extra_nix_config: |
+            accept-flake-config = false
+            max-jobs = auto
+            extra-substituters = https://bmabsout.cachix.org
+            extra-trusted-public-keys = bmabsout.cachix.org-1:/GhCEayGQ3NHMIlJiUelQrLtHHXVdGjHtyDz32xNAo4=
+
+      # Evaluation and sandboxed builds only: no `nix run` or `nix develop` of the tree, no flake
+      # configuration of its own, and no lock file written. The bundles' bytes must be the ones
+      # SHA256SUMS names, so a version's tag names what the cache holds.
+      - name: Build what a deploy builds and what the gate's live half reads
+        run: |
+          set -euo pipefail
+          nix build --option accept-flake-config false --no-update-lock-file --print-build-logs \
+            --out-link result-plugins ./tree#plugins ./tree#checks.aarch64-linux.sums
+
+      - name: Export the bundles
+        run: |
+          set -euo pipefail
+          mkdir -p publication
+          nix-store --query --requisites ./result-plugins >publication/paths.txt
+          mapfile -t paths <publication/paths.txt
+          nix-store --export "${paths[@]}" >publication/export.nar
+
+      - name: Hand the paths to the push job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publication
+          path: publication
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    needs: build
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && github.triggering_actor == 'bmabsout' }}
+    # The token is this environment's secret, which only a run on main enters, handed over when
+    # the job starts, so nothing here reads or runs the tree.
+    environment: cachix
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@2126ae7fc54c9df00dd18f7f18754393182c73cd # v31.9.1
+        with:
+          extra_nix_config: |
+            accept-flake-config = false
+            extra-substituters = https://bmabsout.cachix.org
+            extra-trusted-public-keys = bmabsout.cachix.org-1:/GhCEayGQ3NHMIlJiUelQrLtHHXVdGjHtyDz32xNAo4=
+
+      # cachix from main's pinned nixpkgs, built before anything the build
+      # job made is in the store, so no import can stand in for a path of it.
+      - name: Main's cachix
+        run: nix build --inputs-from . --out-link cachix nixpkgs#cachix
+
+      - name: The build job's paths
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: publication
+          path: publication
+
+      # The list names store paths and nothing else.
+      - name: Import the paths
+        run: |
+          set -euo pipefail
+          ! grep -Evx '/nix/store/[0-9a-df-np-sv-z]{32}-[A-Za-z0-9+._?=-]+' publication/paths.txt \
+            || { echo "::error::the list names something other than a store path"; exit 1; }
+          nix-store --import <publication/export.nar >/dev/null
+
+      # cachix skips each path the cache already holds.
+      - name: Push the builds to the cache
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          ./cachix-bin/bin/cachix push bmabsout <publication/paths.txt
+          echo "pushed $(wc -l <publication/paths.txt) paths"
