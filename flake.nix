@@ -42,9 +42,22 @@
         names = builtins.attrNames (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir ./plugins));
         manifest = name: lib.importTOML ./plugins/${name}/plugin.toml;
 
+        # Cargo hashes the `host:` line of `rustc -vV` into each build script and proc macro, and
+        # each crate that uses one takes that hash into its own. Those hashes name every symbol and
+        # fix the order of the component's code, so a build on another host gave other bytes.
+        # This wrapper makes every system report one host. Cargo uses the name as a label only:
+        # host-side units are still built by the system's own rustc, for the system itself.
+        rustc-same-host = pkgs.writeShellScript "rustc-same-host" ''
+          if [ "$2" = -vV ]; then
+            "$@" | ${pkgs.gnused}/bin/sed 's/^host: .*/host: x86_64-unknown-linux-gnu/'
+          else
+            exec "$@"
+          fi
+        '';
+
         # One bundle: the crate `name` built as a component, beside its manifest, schema and tapes,
-        # in `$out/<name>/`. The vendored sources' store path is spelt `/vendor` in the component,
-        # so its bytes do not depend on the system that built it.
+        # in `$out/<name>/`. Its bytes are the same on every system. The vendored sources' store
+        # path is spelt `/vendor`, and `rustc-same-host` fixes the crate hashes.
         bundle = name:
           let
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
@@ -58,6 +71,7 @@
             doCheck = false;
             doInstallCargoArtifacts = false;
             RUSTFLAGS = "--remap-path-prefix=${cargoVendorDir}=/vendor";
+            RUSTC_WRAPPER = rustc-same-host;
             buildPhaseCargoCommand = ''
               cargo rustc --offline --frozen --release --target wasm32-wasip2 -p ${name} --crate-type cdylib
             '';
