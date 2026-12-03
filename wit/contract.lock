@@ -3,7 +3,6 @@
 # the core commit below, which the flake's `suzatary-core` input pins.
 core = "038025eb4009e50a1d6057a842936db4d87b338c"
 tag = "v2.1.332"
-package = "suzatary:plugin@0.4.0"
 
 [sha256]
 "actor.wit" = "9c5f4f874acb05314c737ff35ad8c3337cec5a81ccbf87b6f4737f00ad08501b"
