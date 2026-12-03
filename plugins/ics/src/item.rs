@@ -6,7 +6,7 @@ use prodrome_data::literal::{Datetime, ProdromeError, Value, print_literal};
 use serde::{Deserialize, Serialize};
 
 /// The schema every item is in, by its content name: the hash of
-/// `app/wit/schemas/calendar.schema`'s text.
+/// `wit/schemas/calendar.schema`'s text.
 pub const SCHEMA: &str = "71d06919a0112e1917770119830bb9e7d9873bd3c0a9ce208760a8f2fed3f868";
 
 /// The most characters of a title, a place or a UID kept.

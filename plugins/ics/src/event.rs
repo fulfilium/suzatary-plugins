@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 use chrono::{Duration, NaiveDate, NaiveDateTime, NaiveTime};
 use icalendar::parser::{Component, ParseString, Property};
 
-use suzatary_address::AttendeeName;
-
+use crate::attendee_name::AttendeeName;
 use crate::item::{DAY, INSTANT, Item, MAX_ATTENDEES, MAX_TEXT, Status, When, Window};
 use crate::recurrence;
 use crate::zone::{Zone, Zones};

@@ -1,13 +1,15 @@
-//! The plugin against feeds shaped like each provider's, and its items through the host's door
-//! into the store the calendar reads.
+//! The plugin against feeds shaped like each provider's, and its items held to the calendar's
+//! reading schema as `wit/` vendors it.
 
 use std::fmt::{Debug, Write as _};
 
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::NaiveDateTime;
+use ics::item::{self, Item, SCHEMA, Status, When};
+use ics::sync::{self, Fetched, Learned};
+use prodrome_data::event::{canonical, parse_event};
+use prodrome_data::schema::Schema as _;
+use prodrome_declared::{Declaration, Declared};
 use proptest::prelude::*;
-use suzatary_google::calendar::{self, Calendar, Occurrence};
-use suzatary_plugin_ics::item::{self, Item, SCHEMA, Status, When};
-use suzatary_plugin_ics::sync::{self, Fetched, Learned};
 
 const GOOGLE: &str = include_str!("feeds/google.ics");
 const MICROSOFT: &str = include_str!("feeds/microsoft.ics");
@@ -16,34 +18,43 @@ const HOME: &str = "PLUGIN_ICS_HOME";
 const WORK: &str = "PLUGIN_ICS_WORK";
 const NOTHING: [Item; 0] = [];
 
-/// Every call to the core's plugin API: each event admitted by the host's door, learned through
-/// `learn_kept` into a store, read as the calendar reads it; an item left unread fails here.
-fn hosted(events: &[Vec<u8>]) -> Result<Calendar, String> {
-    use prodrome_declared::{Declaration, Declared};
-    use suzatary_health::health::plugin::PluginName;
-    use suzatary_services::plugin::admit;
-    use suzatary_store::store::Reads;
-    use suzatary_stores::stores::InMemory;
-    let ics = PluginName::parse("ics").map_err(|refused| refused.to_string())?;
-    let schema = Declaration::admit(suzatary_google::calendar::SCHEMA)
-        .map_err(|refused| refused.to_string())?;
-    if schema.name().as_str() != SCHEMA || !Occurrence::reads(&schema) {
-        return Err("the schema is not the calendar's under its name".to_owned());
+/// The calendar's reading schema, the contract's text.
+const CALENDAR: &str = include_str!("../../../wit/schemas/calendar.schema");
+
+/// The registers a calendar reads: a store is a calendar when its schema has every one.
+const REGISTERS: [&str; 6] = ["attendees", "place", "status", "title", "unnamed", "when"];
+
+/// Each event as the contract reads it: an event of the calendar's schema, under the name
+/// [`SCHEMA`], that prints back to its own bytes and says the plugin `ics` wrote it.
+fn admitted(events: &[Vec<u8>]) -> Result<Vec<Declared>, String> {
+    let schema = Declaration::admit(CALENDAR).map_err(|refused| refused.to_string())?;
+    if schema.name().as_str() != SCHEMA {
+        return Err(format!(
+            "the schema is {}, not {SCHEMA}",
+            schema.name().as_str()
+        ));
     }
-    let mut admitted = Vec::new();
-    for bytes in events {
-        let event = admit(&schema, &ics, bytes)
-            .map_err(|refused| format!("{refused}: {}", String::from_utf8_lossy(bytes)))?;
-        admitted.push(event);
+    if let Some(missing) = REGISTERS
+        .iter()
+        .find(|name| schema.register(name).is_none())
+    {
+        return Err(format!("the schema has no register {missing}"));
     }
-    let store = InMemory::<Declared>::at(schema);
-    let kept = calendar::learn_kept(&store, &admitted).map_err(|refused| refused.to_string())?;
-    if kept.unread > 0 {
-        return Err(format!("{} items the calendar cannot read", kept.unread));
-    }
-    Ok(Calendar::of(
-        &store.nodes().map_err(|refused| refused.to_string())?,
-    ))
+    events
+        .iter()
+        .map(|bytes| {
+            let text = std::str::from_utf8(bytes).map_err(|refused| refused.to_string())?;
+            let event: Declared =
+                parse_event(&schema, text).map_err(|refused| format!("{refused}: {text}"))?;
+            if canonical(&event) != text {
+                return Err(format!("does not print back: {text}"));
+            }
+            if event.actor().as_str() != "ics" {
+                return Err(format!("not the plugin's own: {text}"));
+            }
+            Ok(event)
+        })
+        .collect()
 }
 
 fn at(text: &str) -> NaiveDateTime {
@@ -486,57 +497,10 @@ fn each_feed_and_each_change_of_one_reads_as_the_calendar_says() {
     }
 }
 
-/// The names, then how many are counted without one.
-fn attendees(attendees: &calendar::Attendees) -> String {
-    let names: Vec<&str> = attendees
-        .named()
-        .iter()
-        .map(calendar::AttendeeName::as_str)
-        .collect();
-    format!("{} +{}", names.join("; "), attendees.unnamed())
-}
-
-/// Every day of the window, each occurrence on it with all it says, in UTC.
-fn printed(read: &Calendar) -> String {
-    let first = NaiveDate::from_ymd_opt(2026, 9, 27).expect("a literal day");
-    let mut out = String::new();
-    for day in read.days(first, 70, &|utc: NaiveDateTime| utc) {
-        if day.entries.is_empty() {
-            continue;
-        }
-        let _ = writeln!(out, "{}", day.date);
-        for entry in &day.entries {
-            let content = &entry.content;
-            let _ = writeln!(
-                out,
-                "  {} | {} {} {} | {} | {} | {} | {} | {}{}",
-                entry.time(),
-                entry.id.calendar(),
-                entry.id.occurrence(),
-                entry.id.uid(),
-                content.title(),
-                content.place(),
-                attendees(content.attendees()),
-                content.status().as_str(),
-                match content.when() {
-                    calendar::When::Timed { .. } => "timed",
-                    calendar::When::AllDay { .. } => "all_day",
-                },
-                if entry.conflicted {
-                    " | conflicted"
-                } else {
-                    ""
-                },
-            );
-        }
-    }
-    out
-}
-
-/// Whatever carries an occurrence from a feed into the store and back out, every day of the
-/// window reads as `readings.txt` pins it.
+/// Every item the fixture feeds emit, as the bytes the host receives, is pinned by `items.txt`,
+/// one event a line.
 #[test]
-fn every_reading_of_the_fixture_feeds_is_pinned() {
+fn every_item_of_the_fixture_feeds_is_pinned() {
     let feeds = [
         ("PLUGIN_ICS_GOOGLE", GOOGLE),
         ("PLUGIN_ICS_MICROSOFT", MICROSOFT),
@@ -554,15 +518,18 @@ fn every_reading_of_the_fixture_feeds_is_pinned() {
     let (learned, _) = sync_of(None, &names, monday(), &feed);
     let now = item::at(monday()).expect("a literal instant");
     let events: Vec<Vec<u8>> = learned.items.iter().map(|item| item.event(now)).collect();
-    let read = hosted(&events).unwrap_or_else(|refused| panic!("{refused}"));
-    assert_eq!(printed(&read), include_str!("readings.txt"));
+    admitted(&events).unwrap_or_else(|refused| panic!("{refused}"));
+    let printed = events.iter().fold(String::new(), |mut out, event| {
+        let _ = writeln!(out, "{}", String::from_utf8_lossy(event));
+        out
+    });
+    assert_eq!(printed, include_str!("items.txt"));
 }
 
-/// The plugin and the Google reader keep the same attendees: a long name ending in an address
-/// crosses the bound and is counted, never cut, and fifty addresses before ten names leave no
-/// name on either path. No item names an address.
+/// A long name ending in an address crosses the bound and is counted, never cut, and fifty
+/// addresses before ten names leave no name. No item names an address.
 #[test]
-fn the_plugin_and_the_google_reader_keep_the_same_attendees() {
+fn an_attendee_named_by_an_address_is_counted_and_never_named() {
     let address = |n: usize| format!("p{n}@example.invalid");
     let long = format!("{} {}", "a".repeat(190), address(0));
     let lists: [(Vec<String>, u32); 2] = [
@@ -591,13 +558,7 @@ fn the_plugin_and_the_google_reader_keep_the_same_attendees() {
             (&[] as &[String], unnamed)
         );
         let now = item::at(monday()).expect("a literal instant");
-        let read = hosted(&[items[0].event(now)]).unwrap_or_else(|refused| panic!("{refused}"));
-        let day = NaiveDate::from_ymd_opt(2026, 10, 6).expect("a literal day");
-        let days = read.days(day, 1, &|utc: NaiveDateTime| utc);
-        assert_eq!(
-            days[0].entries[0].content.attendees(),
-            &calendar::Attendees::of(list.iter().map(String::as_str), 0)
-        );
+        admitted(&[items[0].event(now)]).unwrap_or_else(|refused| panic!("{refused}"));
     }
 }
 
@@ -627,59 +588,10 @@ fn an_event_whose_uid_no_store_keeps_is_left_out_and_said() {
     );
 }
 
-/// The host's door, `learn_kept`: a plugin's item that names an address as an attendee is stored
-/// with that attendee counted, and an item the calendar cannot read is counted and left out while
-/// the rest are learned.
+/// Every item each fixture's sync emits is an event of the calendar's schema, at every instant it
+/// may be learned.
 #[test]
-fn the_host_learns_each_item_as_the_calendar_keeps_it() {
-    use prodrome_data::event::canonical;
-    use prodrome_declared::{Declaration, Declared};
-    use suzatary_health::health::plugin::PluginName;
-    use suzatary_store::store::Reads as _;
-    use suzatary_stores::stores::InMemory;
-    let address = format!("{}@{}", "mira", "example.invalid");
-    let feed = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:one@example.test\r\n\
-        DTSTART:20261006T150000Z\r\nDTEND:20261006T153000Z\r\nSUMMARY:Call\r\n\
-        ATTENDEE;CN=Ada:mailto:x@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-    let now = item::at(monday()).expect("a literal instant");
-    let fine = sync_one(None, feed, monday()).items.remove(0);
-    let mut hostile = fine.clone();
-    hostile.uid = "two@example.test".to_owned();
-    hostile.attendees.push(address.clone());
-    let mut unreadable = fine.clone();
-    unreadable.uid = String::new();
-    let schema = Declaration::admit(suzatary_google::calendar::SCHEMA).expect("the schema");
-    let ics = PluginName::parse("ics").expect("a name");
-    let items: Vec<Declared> = [fine, hostile, unreadable]
-        .iter()
-        .map(|item| {
-            suzatary_services::plugin::admit(&schema, &ics, &item.event(now)).expect("admitted")
-        })
-        .collect();
-    assert!(canonical(&items[1]).contains(&address));
-    let store = InMemory::<Declared>::at(schema);
-    let kept = calendar::learn_kept(&store, &items).expect("learns");
-    assert_eq!((kept.learnt.written, kept.unread), (2, 1));
-    let nodes = store.nodes().expect("reads");
-    for node in nodes.iter() {
-        if let Some(event) = node.event() {
-            assert!(!canonical(event).contains(&address), "{}", canonical(event));
-        }
-    }
-    let read = Calendar::of(&nodes);
-    let day = NaiveDate::from_ymd_opt(2026, 10, 6).expect("a literal day");
-    let entries = &read.days(day, 1, &|utc: NaiveDateTime| utc)[0].entries;
-    let counts: Vec<(usize, u32)> = entries
-        .iter()
-        .map(|entry| entry.content.attendees())
-        .map(|attendees| (attendees.named().len(), attendees.unnamed()))
-        .collect();
-    assert_eq!(counts, [(1, 0), (1, 1)]);
-}
-
-/// The host admits every item each fixture's sync emits, at every instant it may be learned.
-#[test]
-fn every_item_from_every_fixture_is_admitted_and_reads_as_an_occurrence() {
+fn every_item_from_every_fixture_is_an_event_of_the_calendar_schema() {
     let mut events = Vec::new();
     for feed in [GOOGLE, MICROSOFT, PROTON] {
         for now in [
@@ -692,7 +604,7 @@ fn every_item_from_every_fixture_is_admitted_and_reads_as_an_occurrence() {
         }
     }
     assert!(events.len() > 40, "{}", events.len());
-    hosted(&events).unwrap_or_else(|refused| panic!("{refused}"));
+    admitted(&events).unwrap_or_else(|refused| panic!("{refused}"));
 }
 
 /// A feed of simple events, each daily or weekly from a day in September, some counted.
