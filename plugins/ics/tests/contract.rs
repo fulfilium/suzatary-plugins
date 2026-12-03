@@ -13,7 +13,7 @@ const REGISTERS: [&str; 6] = ["attendees", "place", "status", "title", "unnamed"
 
 /// Each event as the contract reads it: an event of the calendar's schema, under the name
 /// [`SCHEMA`], that prints back to its own bytes and says the plugin `ics` wrote it.
-pub fn admitted(events: &[Vec<u8>]) -> Result<Vec<Declared>, String> {
+pub fn admitted(events: &[Vec<u8>]) -> Result<(), String> {
     let schema = Declaration::admit(CALENDAR).map_err(|refused| refused.to_string())?;
     if schema.name().as_str() != SCHEMA {
         return Err(format!(
@@ -27,19 +27,48 @@ pub fn admitted(events: &[Vec<u8>]) -> Result<Vec<Declared>, String> {
     {
         return Err(format!("the schema has no register {missing}"));
     }
-    events
-        .iter()
-        .map(|bytes| {
-            let text = std::str::from_utf8(bytes).map_err(|refused| refused.to_string())?;
-            let event: Declared =
-                parse_event(&schema, text).map_err(|refused| format!("{refused}: {text}"))?;
-            if canonical(&event) != text {
-                return Err(format!("does not print back: {text}"));
-            }
-            if event.actor().as_str() != "ics" {
-                return Err(format!("not the plugin's own: {text}"));
-            }
-            Ok(event)
-        })
-        .collect()
+    events.iter().try_for_each(|bytes| {
+        let text = std::str::from_utf8(bytes).map_err(|refused| refused.to_string())?;
+        let event: Declared =
+            parse_event(&schema, text).map_err(|refused| format!("{refused}: {text}"))?;
+        if canonical(&event) != text {
+            return Err(format!("does not print back: {text}"));
+        }
+        if event.actor().as_str() != "ics" {
+            return Err(format!("not the plugin's own: {text}"));
+        }
+        Ok(())
+    })
+}
+
+/// The check refuses an item of another actor, a field its type refuses, and a second spelling.
+#[test]
+fn an_item_the_host_would_refuse_is_refused() {
+    use ics::item::{Item, Status, When};
+    let item = Item {
+        calendar: "PLUGIN_ICS_HOME".to_owned(),
+        uid: "one@example.test".to_owned(),
+        occurrence: "20261006T150000Z".to_owned(),
+        title: "Call".to_owned(),
+        when: When::Timed {
+            start: "2026-10-06T15:00:00Z".to_owned(),
+            end: "2026-10-06T15:30:00Z".to_owned(),
+        },
+        place: String::new(),
+        attendees: vec!["Ada".to_owned()],
+        unnamed: 0,
+        status: Status::Confirmed,
+    };
+    let at = ics::item::at(chrono::DateTime::UNIX_EPOCH.naive_utc()).expect("an instant");
+    let event = String::from_utf8(item.event(at)).expect("an event is text");
+    assert_eq!(admitted(&[event.clone().into_bytes()]), Ok(()));
+    for (from, to) in [
+        ("actor='ics'", "actor='other'"),
+        ("status='confirmed'", "status='maybe'"),
+        ("title='Call'", "title=\"Call\""),
+    ] {
+        let wrong = event.replace(from, to);
+        assert_ne!(wrong, event);
+        assert!(admitted(&[wrong.into_bytes()]).is_err(), "{to} admitted");
+    }
 }
