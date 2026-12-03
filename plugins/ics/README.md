@@ -1,8 +1,8 @@
-# suzatary-plugin-ics
+# ics
 
-The reference calendar plugin: a `source` component that reads each calendar's secret iCal
-link through the host and emits one event of the calendar's reading schema
-(`app/wit/schemas/calendar.schema`) per occurrence in a window around today.
+The calendar plugin: a `source` component that reads each calendar's secret iCal link through
+the host and emits one event of the calendar's reading schema (`wit/schemas/calendar.schema`,
+which `ics.schema` links to) per occurrence in a window around today.
 
 ## Use
 
@@ -12,10 +12,13 @@ memory. `item` is the event it emits, and `sync` the pure step from a feed to it
 
 ## Depends on
 
-The Prodrome, and `wit-bindgen` for the component glue in `guest`.
+The Prodrome's data crate, published crates, and `wit-bindgen` for the component glue in
+`guest`. `src/attendee_name.rs` is a copy of core's check that an attendee is a name, never an
+address, so the plugin emits no item the host's door refuses.
 
 ## Develop
 
-`cargo test -p suzatary-plugin-ics` tests the plain Rust natively. The flake builds the bundle,
-`.#suzatary-plugins`: `plugin.toml`, `ics.wasm`, the schema and `tapes/`. `nix run .#plugin-check --
-<that output>` holds it to the host's laws over its tapes.
+`cargo test -p ics` tests the plain Rust natively: the provider-shaped feeds in `tests/feeds/`,
+each item against the vendored schema, and each tape under `tapes/` replayed through the pure
+step. `nix build .#ics` builds the bundle: `plugin.toml`, `ics.wasm`, `ics.schema` and `tapes/`.
+`nix run .#check -- plugins/ics` holds it to the host's laws over its tapes.
