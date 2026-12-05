@@ -1,6 +1,6 @@
 # imap-mailbox
 
-A `mailbox` component (contract 0.5) that pulls an IMAP account through the host's read-only
+A `mailbox` component (contract 0.6) that pulls an IMAP account through the host's read-only
 session, folder by folder, and returns the bytes the server sent. The host signs in, sends every
 command and lands every message. A provider's bundle names this component and gives the
 server's address and the account that signs in.
@@ -34,7 +34,7 @@ host's hash check makes that harmless.
 JSON, `{"folders": {"<name>": {"validity": "<UIDVALIDITY>", "taken": <UID>}}}`. A folder that
 has returned nothing has no entry. See `src/cursor.rs`.
 
-## What contract 0.5 does not give it
+## What contract 0.6 does not give it
 
 - **The grant's name.** `imap.open` takes the name of a grant, and the host lends a plugin only
   its link credentials. The component opens the one name in `credentials`, and refuses a call
@@ -48,7 +48,7 @@ has returned nothing has no entry. See `src/cursor.rs`.
 `tapes/*.tape` are not core's HTTP tapes: a mailbox has no HTTP to record. A tape is a scripted
 server (`[[folders]]`) and the `[[steps]]` pulled against it in order, each from the cursor the
 last returned, with what each must take, say and return. Core's `plugin-check` does not host a
-mailbox at 0.5, so `cargo test -p imap-mailbox` replays them, and `nix flake check` leaves this
+mailbox at 0.6, so `cargo test -p imap-mailbox` replays them, and `nix flake check` leaves this
 bundle out of `admitted`. A tape holds invented names and `example.test` addresses only.
 
 ## Develop

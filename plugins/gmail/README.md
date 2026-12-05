@@ -1,0 +1,131 @@
+# gmail
+
+A `mailbox` component (contract 0.6) that pulls a Gmail account over Google's REST API and
+returns each message as the bytes Google sent (`format=raw`). The host signs in with the
+deployment's `google` grant and attaches the token to each request, so the component names the
+grant and never holds a token.
+
+## The pull
+
+`pull::pull` is the whole component as a function over `get`, which takes a path under
+`https://gmail.googleapis.com` and returns a status and a body. A pull makes at most one request
+for the profile, one for a page of ids (or of history records) and one for each message. A listing page holds 50
+ids at most. A history page holds 50 records, and the pull takes whole records in order while the
+messages they add stay within 50, so it stays under the host's cap of 64 requests; the first
+record is always taken, so a pull never stands still.
+
+| Ask | Takes | Cursor |
+|---|---|---|
+| `routine(day)` | the messages added to the history since the cursor, not in spam or trash; the first time, a listing from `day`, newest first, a page at a time | moves |
+| `older(keys)` | the newest page of the matches | as it came |
+| `junk` | the newest page of the messages labelled `SPAM` | as it came |
+
+A routine message lands unseen when Google labels it `UNREAD`, and an older or junk one lands
+seen. Its folder is `Junk` for `SPAM`, else `INBOX`, else `Sent`, else `All Mail`. The search keys
+become Gmail's search operators (`from:`, `to:`, `subject:`, `after:`, `before:`, or a bare
+phrase).
+
+## The cursor
+
+JSON, one of `{"state": "fresh"}`, `{"state": "backfill", "history": "<id>", "page": "<token>"}`
+and `{"state": "caught", "history": "<id>"}`. A first pull reads the profile's history id, lists
+the mailbox from the day asked, and keeps the next page's token with that history id. When the
+listing is spent, the cursor is `caught` at that id, and each later pull reads one page of
+`history.list` and moves to the last record taken, or, once the last page is spent, to the mailbox's own history
+id. Google answers 404 for a history id it no longer keeps: the pull then says so in `searched`
+and the cursor is `fresh` again, which the host's hash check makes harmless. See `src/cursor.rs`.
+
+## What a deployment writes
+
+The bundle's `plugin.toml` names the component and the schema. What the component may reach is
+the deployment's `[[plugins]]` table:
+
+```toml
+[[plugins]]
+name = "gmail"
+from = "plugins:<commit>"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+headers = ["Accept"]
+
+# A grant reaches only these paths: no settings, no drafts, no other API of the same host.
+[[plugins.reach]]
+origin = "https://gmail.googleapis.com"
+paths = [
+  "/gmail/v1/users/me/profile",
+  "/gmail/v1/users/me/history",
+  "/gmail/v1/users/me/messages",
+]
+
+[[plugins.grants]]
+name = "google"
+purpose = ["read", "send"]
+origin = "https://gmail.googleapis.com"
+paths = [
+  "/gmail/v1/users/me/profile",
+  "/gmail/v1/users/me/history",
+  "/gmail/v1/users/me/messages",
+]
+
+[plugins.grants.flow]
+kind = "auth-code"
+authorize = "https://accounts.google.com/o/oauth2/v2/auth"
+token = "https://oauth2.googleapis.com/token"
+client-id = "PLUGIN_GOOGLE_CLIENT_ID"
+client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
+
+[plugins.grants.flow.extra]
+access_type = "offline"
+include_granted_scopes = "true"
+prompt = "consent"
+
+[[plugins.grants.flow.parts]]
+name = "mail"
+sentence = "its mail (read and send)"
+# lieer's own three; gmail.modify also sends.
+scopes = [
+  "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/gmail.labels",
+  "https://www.googleapis.com/auth/gmail.modify",
+]
+```
+
+The plugin reads with GET alone and pushes nothing back: `gmi sync` pushed changed notmuch tags
+to Gmail as labels, and this plugin does not.
+
+Sending is the host's: the account's submission is `raw-post` to
+`https://gmail.googleapis.com/gmail/v1/users/me/messages/send`, the message in the field `raw`,
+base64url, under this grant. The component has no code for it, so no tape does either.
+
+## What contract 0.6 does not give it
+
+- **A name for each file.** A `message` is `{leaf, seen, raw}`. The plugin cannot name a file by
+  its Gmail id, as lieer does, and it cannot see which files the maildir holds, so it cannot skip
+  one it holds. The cursor keeps it from reading a message twice, and the host's hash check
+  keeps a repeat from landing; the first pull over an account lieer already filled reads each
+  message again.
+- **The account's declared folders.** The plugin chooses `INBOX`, `Sent`, `Junk` and `All Mail`
+  from the labels; the host refuses a pull that names a leaf the account does not declare.
+- **A grant shared by two bundles.** `google-calendar` declares the same grant with its own part,
+  so an account signs in once for each bundle.
+- **A submission in the deployment.** No key of `[[plugins]]` or `[setup]` declares `raw-post`
+  at 0.6; the table above does not either.
+- **A tape in `plugin-check`.** It hosts the `source` world only, so `cargo test -p gmail`
+  replays the tapes and `nix flake check` leaves this bundle out of `admitted`.
+
+## Tapes
+
+`tapes/*.tape` are not core's HTTP tapes: they are the pulls made against an invented mailbox,
+each from the cursor the last returned, with what Google answers to each request and what each
+pull must take, say and return. Where an answer carries a message, the tape writes its `raw` as
+text and the test encodes it. A tape holds invented names and `example.test` addresses only.
+
+| Tape | Shows |
+|---|---|
+| `raw-message` | a first listing and its next page, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
+| `history-page` | a page of history with spam and a repeat left out, the last page, a page that adds more than a window taken in two pulls, a history id Google dropped |
+| `lapsed-grant` | the host's refusal and Google's 401, both ending the pull |
+
+## Develop
+
+`cargo test -p gmail`: the tapes and the bundle's schema. `nix build .#gmail` builds the bundle.

@@ -16,7 +16,9 @@ publication of their builds.
 
 `plugins/ics` is the calendar: it reads secret iCal links and emits one item per occurrence.
 `plugins/imap-mailbox` is the mail component: it pulls an IMAP account folder by folder, for the
-bundles of the mail providers.
+bundles of the mail providers. `plugins/gmail` and `plugins/google-calendar` read a Google account
+over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
+(reach, headers, grant) a deployment writes for it.
 
 ## Write a plugin
 

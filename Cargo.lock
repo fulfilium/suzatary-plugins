@@ -33,6 +33,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "bit-set"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -296,6 +302,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "gmail"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "percent-encoding",
+ "prodrome-declared",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
+name = "google-calendar"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ics",
+ "percent-encoding",
+ "prodrome-data",
+ "prodrome-declared",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -486,6 +522,12 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "percent-encoding"
+version = "2.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "phf"

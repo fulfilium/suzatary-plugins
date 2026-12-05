@@ -1,0 +1,6 @@
+# The Gmail bundle: a mailbox over Google's REST API. Its reach, headers and grant are declared
+# by the deployment's `[[plugins]]` table, which README.md gives. The schema is the smallest, as
+# every mailbox's is.
+name = "gmail"
+component = "gmail.wasm"
+schema = "gmail.schema"

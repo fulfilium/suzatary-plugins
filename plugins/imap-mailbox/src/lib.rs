@@ -23,7 +23,7 @@ mod guest {
     mod bindings {
         wit_bindgen::generate!({
             path: "../../wit",
-            world: "suzatary:plugin/mailbox@0.5.0",
+            world: "suzatary:plugin/mailbox@0.6.0",
         });
     }
 
