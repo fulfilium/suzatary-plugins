@@ -2,13 +2,13 @@
 
 A `mailbox` component (contract 0.5) that pulls an IMAP account through the host's read-only
 session, folder by folder, and returns the bytes the server sent. The host signs in, sends every
-command and lands every message. A provider's bundle names this component and says where the
-server is and who signs in.
+command and lands every message. A provider's bundle names this component and gives the
+server's address and the account that signs in.
 
 ## The pull
 
 `pull::pull` is the whole component as a function over a `Server`, the four calls of the host's
-session (`list-folders`, `examine`, `search`, `fetch-peek`). For each folder the ask reads:
+session (`list-folders`, `examine`, `search`, `fetch-peek`). For each folder the ask covers, the plugin takes these steps:
 
 1. `examine` it, which gives its UIDVALIDITY.
 2. `search` with the ask's keys.
@@ -24,10 +24,10 @@ session (`list-folders`, `examine`, `search`, `fetch-peek`). For each folder the
 
 A routine message lands unseen, an older or junk one seen: the session reports no flags.
 
-A pull takes one window from a folder, and `searched` says how many matches wait; the host's
-next call continues. A folder that fails is named in `searched` and keeps its frontier, and the
-other folders go on. A cursor this plugin did not write starts every folder again, which the
-host's hash check makes harmless.
+A pull takes one window from a folder, and `searched` shows how many matches wait; the host's
+next call continues. A folder that fails is named in `searched`, and its frontier does not move; the
+other folders go on. If the cursor was not written by this plugin, the plugin starts every folder again; the
+host's hash check makes that harmless.
 
 ## The cursor
 

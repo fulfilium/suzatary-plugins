@@ -7,7 +7,7 @@ which `ics.schema` links to) per occurrence in a window around today.
 ## Use
 
 The host loads it as a component; the binary's `suzatary plugin sync` runs it. The manifest
-declares each calendar as a credential (`PLUGIN_ICS_*`), so the link never enters the plugin's
+lists each calendar as a credential (`PLUGIN_ICS_*`), so the link never enters the plugin's
 memory. `item` is the event it emits, and `sync` the pure step from a feed to items.
 
 ## Depends on
