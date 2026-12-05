@@ -27,15 +27,15 @@ mod guest {
     #[allow(clippy::same_length_and_capacity)]
     mod bindings {
         wit_bindgen::generate!({
-            path: "../../wit/v0.4",
-            world: "suzatary:plugin/source@0.4.0",
+            path: "../../wit",
+            world: "suzatary:plugin/source@0.6.0",
         });
     }
 
     use std::io::Write as _;
 
     use bindings::exports::suzatary::plugin::sync::{Guest, Synced};
-    use bindings::suzatary::plugin::fetch::{Target, fetch};
+    use bindings::suzatary::plugin::fetch::{Request, Target, fetch};
 
     struct Ics;
 
@@ -44,7 +44,11 @@ mod guest {
             let now = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now());
             let at = crate::item::at(now.naive_utc()).map_err(|refused| refused.to_string())?;
             let mut get = |name: &str| {
-                let answer = fetch(&Target::Credential(name.to_owned()));
+                let target = Target::Credential(name.to_owned());
+                let answer = fetch(&Request {
+                    target,
+                    headers: Vec::new(),
+                });
                 answer.map(|response| (response.status, response.body))
             };
             let mut log = |line: String| drop(writeln!(std::io::stderr(), "{line}"));
