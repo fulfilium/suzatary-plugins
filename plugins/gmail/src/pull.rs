@@ -1,0 +1,396 @@
+//! One pull, as a function: the ask, the cursor and what Gmail answers to each request, to the
+//! messages taken and the cursor after them.
+//!
+//! A pull makes at most one request for the profile, one for a page of ids and one for each
+//! message, so `WINDOW` bounds it below the host's cap on requests. The routine ask follows the
+//! mailbox's history; a first routine pull lists the mailbox newest first until the listing is
+//! spent (see [`crate::cursor`]).
+
+use std::num::NonZeroUsize;
+
+use base64::Engine as _;
+use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use crate::cursor::{Cursor, HistoryId};
+
+/// How many messages a pull takes: at the usual size, a window stays well under the host's 8 MiB
+/// cap on what one call answers, and its requests under the cap on how many it makes.
+pub const WINDOW: NonZeroUsize = NonZeroUsize::new(50).unwrap();
+
+/// The origin every request goes to; its paths all start with [`API`].
+pub const ORIGIN: &str = "https://gmail.googleapis.com";
+
+const API: &str = "/gmail/v1/users/me";
+
+/// What one request came back as: a status and a body, or the host's refusal.
+pub type Fetched = Result<(u16, Vec<u8>), String>;
+
+/// A calendar day, as a search takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Day {
+    pub year: i32,
+    pub month: u32,
+    pub day: u32,
+}
+
+/// One condition of a search. A text is printable ASCII with no `"` and no `\`, which the host
+/// has checked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Term {
+    Since(Day),
+    Before(Day),
+    Sender(String),
+    Recipient(String),
+    Subject(String),
+    Body(String),
+}
+
+impl Term {
+    fn text(&self) -> String {
+        let day = |Day { year, month, day }: &Day| format!("{year}/{month}/{day}");
+        match self {
+            Term::Since(at) => format!("after:{}", day(at)),
+            Term::Before(at) => format!("before:{}", day(at)),
+            Term::Sender(text) => format!("from:\"{text}\""),
+            Term::Recipient(text) => format!("to:\"{text}\""),
+            Term::Subject(text) => format!("subject:\"{text}\""),
+            Term::Body(text) => format!("\"{text}\""),
+        }
+    }
+}
+
+/// What a call is asked to pull.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ask {
+    /// Every message not in spam or trash, from this day and onward from the cursor.
+    Routine(Day),
+    /// The newest messages that match every term.
+    Older(Vec<Term>),
+    /// The newest messages in spam.
+    Junk,
+}
+
+/// Whether the owner has read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seen {
+    Unseen,
+    Seen,
+}
+
+/// One message to land: the folder it belongs in, and the bytes Gmail sent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Message {
+    pub leaf: &'static str,
+    pub seen: Seen,
+    pub raw: Vec<u8>,
+}
+
+/// What a pull answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pulled {
+    pub messages: Vec<Message>,
+    pub cursor: Vec<u8>,
+    /// One line for each place looked at, and one for a cursor that could not be read.
+    pub searched: Vec<String>,
+}
+
+/// A pull that could not answer at all.
+#[derive(Debug, thiserror::Error)]
+pub enum Failure {
+    #[error("{what}: {why}")]
+    Refused { what: &'static str, why: String },
+    #[error("{what}: Google answered {status}")]
+    Status { what: &'static str, status: u16 },
+    #[error("{what}: not the answer expected: {source}")]
+    Unreadable {
+        what: &'static str,
+        source: serde_json::Error,
+    },
+    #[error("message {id}: its bytes are not base64url")]
+    Encoding { id: String },
+    #[error("printing the cursor: {0}")]
+    Cursor(#[from] serde_json::Error),
+}
+
+/// A message's id, which goes into a path: letters and digits only.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+struct MessageId(String);
+
+impl TryFrom<String> for MessageId {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        if !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+            Ok(Self(text))
+        } else {
+            Err(format!("{text:?} is not a message id"))
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Profile {
+    #[serde(rename = "historyId")]
+    history_id: HistoryId,
+}
+
+#[derive(Deserialize)]
+struct Listed {
+    #[serde(default)]
+    messages: Vec<Labelled>,
+    #[serde(rename = "nextPageToken")]
+    next: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Changes {
+    #[serde(default)]
+    history: Vec<Record>,
+    #[serde(rename = "nextPageToken")]
+    next: Option<String>,
+    #[serde(rename = "historyId")]
+    history_id: HistoryId,
+}
+
+#[derive(Deserialize)]
+struct Record {
+    id: HistoryId,
+    #[serde(rename = "messagesAdded", default)]
+    added: Vec<Added>,
+}
+
+#[derive(Deserialize)]
+struct Added {
+    message: Labelled,
+}
+
+/// A message as a listing or a history record names it. A listing carries no labels.
+#[derive(Deserialize)]
+struct Labelled {
+    id: MessageId,
+    #[serde(rename = "labelIds", default)]
+    labels: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Whole {
+    id: MessageId,
+    #[serde(rename = "labelIds", default)]
+    labels: Vec<String>,
+    raw: String,
+}
+
+/// Gmail encodes a message in base64url, and has been seen to pad it and not to.
+const BASE64URL: GeneralPurpose = GeneralPurpose::new(
+    &base64::alphabet::URL_SAFE,
+    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
+);
+
+fn has(labels: &[String], label: &str) -> bool {
+    labels.iter().any(|held| held == label)
+}
+
+/// The folder a message with these labels lands in.
+fn leaf(labels: &[String]) -> &'static str {
+    if has(labels, "SPAM") {
+        "Junk"
+    } else if has(labels, "INBOX") {
+        "INBOX"
+    } else if has(labels, "SENT") {
+        "Sent"
+    } else {
+        "All Mail"
+    }
+}
+
+impl Ask {
+    /// How a message lands: mail the routine pull finds is as unread as Gmail says, and the rest
+    /// is history.
+    fn seen(&self, labels: &[String]) -> Seen {
+        match self {
+            Ask::Routine(_) if has(labels, "UNREAD") => Seen::Unseen,
+            Ask::Routine(_) | Ask::Older(_) | Ask::Junk => Seen::Seen,
+        }
+    }
+}
+
+fn answer(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    what: &'static str,
+    path: &str,
+) -> Result<(u16, Vec<u8>), Failure> {
+    get(path).map_err(|why| Failure::Refused { what, why })
+}
+
+fn json<T: DeserializeOwned>(
+    what: &'static str,
+    (status, body): (u16, Vec<u8>),
+) -> Result<T, Failure> {
+    if status != 200 {
+        return Err(Failure::Status { what, status });
+    }
+    serde_json::from_slice(&body).map_err(|source| Failure::Unreadable { what, source })
+}
+
+fn encoded(text: &str) -> String {
+    utf8_percent_encode(text, NON_ALPHANUMERIC).to_string()
+}
+
+/// Pull `ask` from `cursor`, `window` messages at most.
+///
+/// A cursor that cannot be read starts again, which the host's hash check makes harmless, and
+/// says so in `searched`. A history id Gmail no longer keeps does the same.
+///
+/// # Errors
+/// Gmail or the host refuses a request other than for one message, an answer is not what the
+/// API documents, or the cursor cannot be printed.
+pub fn pull(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    ask: &Ask,
+    cursor: Option<&[u8]>,
+    window: NonZeroUsize,
+) -> Result<Pulled, Failure> {
+    let mut searched = Vec::new();
+    let held = match cursor.map(Cursor::parse) {
+        None => Cursor::Fresh,
+        Some(Ok(held)) => held,
+        Some(Err(refused)) => {
+            searched.push(format!("{refused}: starting again"));
+            Cursor::Fresh
+        }
+    };
+    let (found, after) = match (ask, held) {
+        (Ask::Routine(day), Cursor::Fresh) => {
+            let history = history_now(get)?;
+            backfill(get, *day, history, None, window)?
+        }
+        (Ask::Routine(day), Cursor::Backfill { history, page }) => {
+            backfill(get, *day, history, Some(&page), window)?
+        }
+        (Ask::Routine(_), Cursor::Caught { history }) => {
+            follow(get, history, window, &mut searched)?
+        }
+        (Ask::Older(terms), held) => {
+            let q: Vec<String> = terms.iter().map(Term::text).collect();
+            let (found, _) = list(get, &format!("q={}", encoded(&q.join(" "))), None, window)?;
+            (found, held)
+        }
+        (Ask::Junk, held) => {
+            let (found, _) = list(get, "labelIds=SPAM&includeSpamTrash=true", None, window)?;
+            (found, held)
+        }
+    };
+    let mut messages = Vec::new();
+    for id in found.iter().map(|stub| &stub.id) {
+        match answer(
+            get,
+            "reading a message",
+            &format!("{API}/messages/{}?format=raw", id.0),
+        )? {
+            (404, _) => searched.push(format!("message {}: gone before it was read", id.0)),
+            read => {
+                let whole: Whole = json("reading a message", read)?;
+                let raw = BASE64URL
+                    .decode(&whole.raw)
+                    .map_err(|_| Failure::Encoding {
+                        id: whole.id.0.clone(),
+                    })?;
+                messages.push(Message {
+                    leaf: leaf(&whole.labels),
+                    seen: ask.seen(&whole.labels),
+                    raw,
+                });
+            }
+        }
+    }
+    searched.push(format!("{} taken", messages.len()));
+    Ok(Pulled {
+        messages,
+        cursor: after.to_bytes()?,
+        searched,
+    })
+}
+
+/// One page of the first listing, and the cursor after it: on the next page, or caught up with
+/// `history` when none is left.
+fn backfill(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    day: Day,
+    history: HistoryId,
+    page: Option<&str>,
+    window: NonZeroUsize,
+) -> Result<(Vec<Labelled>, Cursor), Failure> {
+    let scope = format!("q={}", encoded(&Term::Since(day).text()));
+    let (found, next) = list(get, &scope, page, window)?;
+    let after = match next {
+        Some(page) => Cursor::Backfill { history, page },
+        None => Cursor::Caught { history },
+    };
+    Ok((found, after))
+}
+
+fn history_now(get: &mut dyn FnMut(&str) -> Fetched) -> Result<HistoryId, Failure> {
+    let profile: Profile = json(
+        "reading the profile",
+        answer(get, "reading the profile", &format!("{API}/profile"))?,
+    )?;
+    Ok(profile.history_id)
+}
+
+/// One page of ids, newest first, and the token of the next page.
+fn list(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    scope: &str,
+    page: Option<&str>,
+    window: NonZeroUsize,
+) -> Result<(Vec<Labelled>, Option<String>), Failure> {
+    let page = page.map_or_else(String::new, |token| {
+        format!("&pageToken={}", encoded(token))
+    });
+    let path = format!("{API}/messages?maxResults={window}&{scope}{page}");
+    let listed: Listed = json("listing messages", answer(get, "listing messages", &path)?)?;
+    Ok((listed.messages, listed.next))
+}
+
+/// The messages added since `history` that are not in spam or trash, one page of records. The cursor moves to the last record
+/// taken, or to the mailbox's own history id when the page was the last.
+fn follow(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    history: HistoryId,
+    window: NonZeroUsize,
+    searched: &mut Vec<String>,
+) -> Result<(Vec<Labelled>, Cursor), Failure> {
+    let path = format!(
+        "{API}/history?startHistoryId={history}&historyTypes=messageAdded&maxResults={window}"
+    );
+    let (status, body) = answer(get, "following the history", &path)?;
+    if status == 404 {
+        searched.push(format!(
+            "history {history} is older than Gmail keeps: starting again"
+        ));
+        return Ok((Vec::new(), Cursor::Fresh));
+    }
+    let changes: Changes = json("following the history", (status, body))?;
+    searched.push(format!(
+        "history from {history}: {} records",
+        changes.history.len()
+    ));
+    let reached = match (changes.next, changes.history.last()) {
+        (Some(_), Some(last)) => last.id,
+        (Some(_) | None, _) => changes.history_id,
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    let added = changes
+        .history
+        .into_iter()
+        .flat_map(|record| record.added)
+        .map(|added| added.message)
+        .filter(|message| !has(&message.labels, "SPAM") && !has(&message.labels, "TRASH"))
+        .filter(|message| seen.insert(message.id.0.clone()))
+        .collect();
+    Ok((added, Cursor::Caught { history: reached }))
+}
