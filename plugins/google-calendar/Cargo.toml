@@ -1,0 +1,41 @@
+[package]
+name = "google-calendar"
+description = "Suzatary's Google Calendar plugin: a source component that reads an account's calendars over Google's REST API and emits one item per event occurrence"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+publish = false
+
+# A plain library here, so the workspace's native build tests and lints the reading like any
+# other crate. The component is this library built as a `cdylib` for wasm32-wasip2.
+[lib]
+name = "google_calendar"
+path = "src/lib.rs"
+
+[dependencies]
+chrono.workspace = true
+# The calendar's item, and the sync that keeps each calendar's occurrences and learns what changed.
+ics = { path = "../ics", default-features = false }
+percent-encoding = "2"
+serde.workspace = true
+serde_json.workspace = true
+thiserror = "2"
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+# The Prodrome's reader of a declared schema, to hold each item to the vendored calendar schema.
+prodrome_data.workspace = true
+prodrome_declared.workspace = true
+# The bundle's tapes, read as the tests replay them.
+toml = "0.9"
+
+[lints]
+workspace = true
+
+# ONE TEST BINARY (`autotests = false` above): every file under `tests/` is a module of
+# `tests/all.rs`.
+[[test]]
+name = "all"
+path = "tests/all.rs"

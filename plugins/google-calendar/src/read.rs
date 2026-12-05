@@ -1,0 +1,228 @@
+//! A Google calendar's events as occurrences. Google expands each recurring event itself
+//! (`singleEvents`), so an event is already one occurrence and no rule is read here.
+
+use std::collections::BTreeMap;
+
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use ics::item::{DAY, INSTANT, Item, MAX_TEXT, Status, When, Window, clipped, names};
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use serde::Deserialize;
+
+/// The origin every request goes to.
+pub const ORIGIN: &str = "https://www.googleapis.com";
+
+/// The actor of every item: the grant's name, which the calendar names are made under.
+const PREFIX: &str = "PLUGIN_GOOGLE_";
+
+/// What one request came back as: a status and a body, or the host's refusal.
+pub type Fetched = Result<(u16, Vec<u8>), String>;
+
+/// A request, as a path and query under [`ORIGIN`].
+pub type Get<'g> = dyn FnMut(&str) -> Fetched + 'g;
+
+/// Pages of events read from one calendar, at 250 events each: the most occurrences one calendar
+/// emits, as the iCal feed's reader bounds them.
+const MAX_PAGES: usize = 8;
+
+/// The calendars the account lists, as the names its items are made under.
+///
+/// # Errors
+/// Google or the host refuses the request, or its answer is not a calendar list.
+pub fn calendars(get: &mut Get<'_>) -> Result<Vec<String>, String> {
+    #[derive(Deserialize)]
+    struct List {
+        #[serde(default)]
+        items: Vec<Entry>,
+        #[serde(rename = "nextPageToken")]
+        next: Option<String>,
+    }
+    #[derive(Deserialize)]
+    struct Entry {
+        id: String,
+    }
+    let list: List = json(get(
+        "/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250",
+    )?)?;
+    if list.next.is_some() {
+        return Err("the account lists more than 250 calendars".to_owned());
+    }
+    Ok(list
+        .items
+        .into_iter()
+        .map(|entry| format!("{PREFIX}{}", entry.id))
+        .collect())
+}
+
+/// The occurrences in `window` of the calendar `name` ([`calendars`] made it), or why they could
+/// not be read.
+///
+/// # Errors
+/// Google or the host refuses a request, or an answer is not a list of events.
+pub fn occurrences(
+    get: &mut Get<'_>,
+    name: &str,
+    window: Window,
+    said: &mut dyn FnMut(String),
+) -> Result<Vec<Item>, String> {
+    #[derive(Deserialize)]
+    struct Events {
+        #[serde(default)]
+        items: Vec<Event>,
+        #[serde(rename = "nextPageToken")]
+        next: Option<String>,
+    }
+    let id = name
+        .strip_prefix(PREFIX)
+        .ok_or("not a calendar of this plugin")?;
+    let span = |at: NaiveDateTime| {
+        utf8_percent_encode(&format!("{}", at.format(INSTANT)), NON_ALPHANUMERIC).to_string()
+    };
+    let base = format!(
+        "/calendar/v3/calendars/{}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin={}&timeMax={}",
+        utf8_percent_encode(id, NON_ALPHANUMERIC),
+        span(window.0),
+        span(window.1),
+    );
+    let mut found: BTreeMap<(String, String), Item> = BTreeMap::new();
+    let mut page = String::new();
+    for _ in 0..MAX_PAGES {
+        let events: Events = json(get(&format!("{base}{page}"))?)?;
+        for event in events.items {
+            match event.item(name) {
+                Ok(item) => {
+                    found.insert((item.uid.clone(), item.occurrence.clone()), item);
+                }
+                Err(why) => said(format!("event {}: left out: {why}", event.id)),
+            }
+        }
+        match events.next {
+            Some(token) => {
+                page = format!(
+                    "&pageToken={}",
+                    utf8_percent_encode(&token, NON_ALPHANUMERIC)
+                );
+            }
+            None => return Ok(found.into_values().collect()),
+        }
+    }
+    said(format!(
+        "more than {MAX_PAGES} pages of events: the rest are left out"
+    ));
+    Ok(found.into_values().collect())
+}
+
+fn json<T: serde::de::DeserializeOwned>((status, body): (u16, Vec<u8>)) -> Result<T, String> {
+    if status != 200 {
+        return Err(format!("Google answered {status}"));
+    }
+    serde_json::from_slice(&body).map_err(|why| format!("not the answer expected: {why}"))
+}
+
+/// One event as Google spells it.
+#[derive(Debug, Deserialize)]
+struct Event {
+    id: String,
+    #[serde(rename = "iCalUID")]
+    uid: Option<String>,
+    status: Option<String>,
+    summary: Option<String>,
+    location: Option<String>,
+    start: Option<Moment>,
+    end: Option<Moment>,
+    /// For an instance of a recurring event, the start the series gave it.
+    #[serde(rename = "originalStartTime")]
+    original: Option<Moment>,
+    #[serde(default)]
+    attendees: Vec<Guest>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Guest {
+    #[serde(rename = "displayName")]
+    name: Option<String>,
+}
+
+/// A start or an end: an instant, or a whole day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "RawMoment")]
+enum Moment {
+    At(NaiveDateTime),
+    Day(NaiveDate),
+}
+
+#[derive(Deserialize)]
+struct RawMoment {
+    #[serde(rename = "dateTime")]
+    at: Option<String>,
+    date: Option<String>,
+}
+
+impl TryFrom<RawMoment> for Moment {
+    type Error = String;
+
+    fn try_from(raw: RawMoment) -> Result<Self, Self::Error> {
+        match (raw.at, raw.date) {
+            (Some(at), None) => {
+                let at = DateTime::parse_from_rfc3339(&at).map_err(|why| why.to_string())?;
+                Ok(Moment::At(at.with_timezone(&Utc).naive_utc()))
+            }
+            (None, Some(day)) => NaiveDate::parse_from_str(&day, DAY)
+                .map(Moment::Day)
+                .map_err(|why| why.to_string()),
+            (_, _) => Err("a moment is a dateTime or a date".to_owned()),
+        }
+    }
+}
+
+impl Moment {
+    /// The original start's spelling in an item's occurrence, as the iCal reader spells it.
+    fn key(self) -> String {
+        match self {
+            Moment::At(at) => at.format("%Y%m%dT%H%M%SZ").to_string(),
+            Moment::Day(day) => day.format("%Y%m%d").to_string(),
+        }
+    }
+}
+
+impl Event {
+    /// The item for `calendar`, or why the event is left out.
+    fn item(&self, calendar: &str) -> Result<Item, String> {
+        let (Some(start), Some(end)) = (self.start, self.end) else {
+            return Err("it has no start or no end".to_owned());
+        };
+        let when = match (start, end) {
+            (Moment::At(start), Moment::At(end)) if start <= end => When::Timed {
+                start: start.format(INSTANT).to_string(),
+                end: end.format(INSTANT).to_string(),
+            },
+            (Moment::Day(start), Moment::Day(end)) if start < end => When::AllDay {
+                start: start.format(DAY).to_string(),
+                end: end.format(DAY).to_string(),
+            },
+            (_, _) => return Err("its start and end are not one span".to_owned()),
+        };
+        let status = match self.status.as_deref() {
+            Some("cancelled") => Status::Cancelled,
+            Some("tentative") => Status::Tentative,
+            Some(_) | None => Status::Confirmed,
+        };
+        let guests: Vec<Option<&str>> = self
+            .attendees
+            .iter()
+            .map(|guest| guest.name.as_deref())
+            .collect();
+        let (attendees, unnamed) = names(&guests);
+        Ok(Item {
+            calendar: calendar.to_owned(),
+            uid: clipped(Some(self.uid.as_deref().unwrap_or(&self.id)), MAX_TEXT)
+                .unwrap_or_default(),
+            occurrence: self.original.unwrap_or(start).key(),
+            title: clipped(self.summary.as_deref(), MAX_TEXT).unwrap_or_default(),
+            when,
+            place: clipped(self.location.as_deref(), MAX_TEXT).unwrap_or_default(),
+            attendees,
+            unnamed,
+            status,
+        })
+    }
+}
