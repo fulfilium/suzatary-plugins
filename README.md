@@ -41,8 +41,17 @@ need to read Suzatary's code.
 ## What a plugin may depend on
 
 The Prodrome's data crate and crates published on crates.io, nothing else. A plugin never
-depends on a Suzatary crate. Where it needs one of the host's rules, it keeps a copy that names
+depends on a Suzatary crate. Where it needs one of the host's rules, we copy the rule and name
 its original, as `plugins/ics/src/attendee_name.rs` does.
+
+## Writing the words
+
+A person, "we", a model or a running program acts. A project, a document, a plan, a file, a law
+or an idea does not write, decide, promise, say or want. A text may describe, list, name, show or
+hold what is in it. Prefer "we" for what the authors did and "you" for what the reader does.
+
+- Wrong: "The plan moves the readers to the library."
+- Right: "We move the readers to the library (stage 3)." Or: "The server refuses the write."
 
 ## Tapes
 
@@ -55,14 +64,14 @@ before you commit it.
 ## Versions
 
 A version of a plugin is a tag `<name>-v<version>`, the version in its `Cargo.toml`, at a commit
-whose `SHA256SUMS` holds its digests. Each push to `main` builds every bundle into the binary
-cache (`.github/workflows/publication.yml`), and a deployment names a bundle by that commit and
-those digests.
+whose `SHA256SUMS` holds its digests. Each push to `main` starts a workflow
+(`.github/workflows/publication.yml`) that builds every bundle into the binary cache. In a
+deployment, you name a bundle by that commit and those digests.
 
 ## The contract
 
-`wit/` is core's `app/wit/` at the commit `wit/contract.lock` names, which the flake's
-`suzatary-core` input pins. To move to a new contract, copy core's `app/wit/` at the new commit,
+`wit/` is core's `app/wit/` at the commit `wit/contract.lock` names, which we pin in the
+flake's `suzatary-core` input. To move to a new contract, copy core's `app/wit/` at the new commit,
 write its digests into the lock, and move the input's url with it; `nix flake check` refuses a
 lock that does not match either side.
 
@@ -70,5 +79,5 @@ lock that does not match either side.
 
 The maintainer runs `scripts/pr-scan.sh <pr>` on the deployment's box, in a clone of this
 repository. It reads every commit's files, message and identity and the pull request's text
-against the deployment's private terms, and prints where each hit is, never the term. A hit, or a
-scan that did not run whole, stops the merge.
+against the deployment's private terms, and prints where each hit is, never the term. If it finds a hit, or does not run whole, we stop the
+merge.
