@@ -20,6 +20,11 @@ mod zone;
 ///
 /// wit-bindgen's generated lifting and its `export!` expand to `unsafe` where they are written,
 /// so this module, and only this one, allows it.
+///
+/// A crate that reuses this one as a library turns the `component` feature off in its own build
+/// for wasm32: two components cannot export the same functions. A native build never holds the
+/// exports, so a workspace that turns the feature on for `ics`'s own tests links.
+#[cfg(all(feature = "component", target_arch = "wasm32"))]
 #[allow(unsafe_code)]
 mod guest {
     // The generated lifting rebuilds each list from the pointer and length its own allocator

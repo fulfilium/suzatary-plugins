@@ -14,6 +14,11 @@ publish = false
 name = "ics"
 path = "src/lib.rs"
 
+[features]
+default = ["component"]
+# The component's export, which a crate that reuses this one as a library leaves out.
+component = []
+
 [dependencies]
 chrono.workspace = true
 # The IANA database, compiled in: a TZID that names a zone is resolved here, never by asking

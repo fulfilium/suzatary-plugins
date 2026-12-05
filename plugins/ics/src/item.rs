@@ -2,6 +2,8 @@
 //! by the Prodrome's own printer. [`Item`] is also what the cursor keeps, as JSON private to this plugin.
 
 use chrono::{Datelike, NaiveDateTime, Timelike};
+
+use crate::attendee_name::AttendeeName;
 use prodrome_data::literal::{Datetime, ProdromeError, Value, print_literal};
 use serde::{Deserialize, Serialize};
 
@@ -143,4 +145,30 @@ impl Item {
             start < to && (end > from || (end == start && start >= from))
         })
     }
+}
+
+/// The first `max` characters of `text`, trimmed, or `None` for none.
+#[must_use]
+pub fn clipped(text: Option<&str>, max: usize) -> Option<String> {
+    let text: String = text?.trim().chars().take(max).collect();
+    (!text.is_empty()).then_some(text)
+}
+
+/// Each name among the first [`MAX_ATTENDEES`] of `attendees`, each the `CN` its feed gave, if it
+/// gave one, that is an attendee's name, and how many others there are: no item names an address,
+/// so neither does the cursor.
+#[must_use]
+pub fn names(attendees: &[Option<&str>]) -> (Vec<String>, u32) {
+    let name = |attendee: Option<&str>| {
+        let name = AttendeeName::parse(attendee?).ok()?;
+        Some(name.as_str().to_owned())
+    };
+    let names: Vec<String> = attendees
+        .iter()
+        .take(MAX_ATTENDEES)
+        .copied()
+        .filter_map(name)
+        .collect();
+    let unnamed = u32::try_from(attendees.len() - names.len()).unwrap_or(u32::MAX);
+    (names, unnamed)
 }

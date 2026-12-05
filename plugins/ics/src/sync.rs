@@ -47,6 +47,29 @@ pub fn sync(
     fetch: &mut dyn FnMut(&str) -> Fetched,
     log: &mut dyn FnMut(String),
 ) -> Learned {
+    let mut read = |name: &str, window, said: &mut dyn FnMut(String)| {
+        read_feed(name, fetch(name), window, said)
+    };
+    sync_with(cursor, calendars, now, &mut read, log)
+}
+
+/// How one calendar is read: its name, the window, where to say what it left out, and the
+/// occurrences in the window, or why it could not be read.
+pub type Read<'r> =
+    dyn FnMut(&str, Window, &mut dyn FnMut(String)) -> Result<Vec<Item>, String> + 'r;
+
+/// [`sync`] over any way of reading a calendar: what the cursor keeps and what is learned of each
+/// calendar's occurrences is the same whatever the calendar is read from.
+///
+/// # Panics
+/// Never: a cursor is strings and lists, which JSON always prints.
+pub fn sync_with(
+    cursor: Option<&[u8]>,
+    calendars: &[String],
+    now: NaiveDateTime,
+    read: &mut Read<'_>,
+    log: &mut dyn FnMut(String),
+) -> Learned {
     let mut held = match cursor.map(serde_json::from_slice::<Cursor>) {
         Some(Ok(held)) if held.version == 1 => held.calendars,
         Some(Ok(_) | Err(_)) => {
@@ -63,7 +86,7 @@ pub fn sync(
         let before = held.remove(&name).unwrap_or_default();
         let named = calendars.contains(&name);
         let mut said = |line: String| log(format!("{name}: {line}"));
-        let current = named.then(|| read_feed(&name, fetch(&name), window, &mut said));
+        let current = named.then(|| read(&name, window, &mut said));
         match current.unwrap_or(Ok(Vec::new())) {
             Ok(current) => {
                 let (learned, now_held) = changes(&before, current, window);
@@ -93,7 +116,7 @@ fn read_feed(
     name: &str,
     fetched: Fetched,
     window: Window,
-    said: event::Said<'_>,
+    said: &mut dyn FnMut(String),
 ) -> Result<Vec<Item>, String> {
     let body = match fetched.map_err(|why| format!("not fetched: {why}"))? {
         (200, body) => String::from_utf8(body).map_err(|_| "the feed is not UTF-8".to_owned())?,

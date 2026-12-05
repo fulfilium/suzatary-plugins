@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 use chrono::{Duration, NaiveDate, NaiveDateTime, NaiveTime};
 use icalendar::parser::{Component, ParseString, Property};
 
-use crate::attendee_name::AttendeeName;
-use crate::item::{DAY, INSTANT, Item, MAX_ATTENDEES, MAX_TEXT, Status, When, Window};
+use crate::item::{DAY, INSTANT, Item, MAX_TEXT, Status, When, Window, clipped, names};
 use crate::recurrence;
 use crate::zone::{Zone, Zones};
 
@@ -312,26 +311,13 @@ impl Zones {
     }
 }
 
-/// The `CN` of each of the first [`MAX_ATTENDEES`] attendees that is an [`AttendeeName`], and
-/// how many others there are: no item names an address, so neither does the cursor.
+/// The `CN` of each attendee, as [`names`] reads them.
 fn named(attendees: &[&Property<'_>]) -> (Vec<String>, u32) {
-    let name = |attendee: &&Property<'_>| {
-        let name = AttendeeName::parse(param(attendee, "CN")?).ok()?;
-        Some(name.as_str().to_owned())
-    };
-    let names: Vec<String> = attendees
+    let common: Vec<Option<&str>> = attendees
         .iter()
-        .take(MAX_ATTENDEES)
-        .filter_map(name)
+        .map(|attendee| param(attendee, "CN"))
         .collect();
-    let unnamed = u32::try_from(attendees.len() - names.len()).unwrap_or(u32::MAX);
-    (names, unnamed)
-}
-
-/// The first `max` characters of `text`, trimmed, or `None` for none.
-fn clipped(text: Option<&str>, max: usize) -> Option<String> {
-    let text: String = text?.trim().chars().take(max).collect();
-    (!text.is_empty()).then_some(text)
+    names(&common)
 }
 
 fn status(event: &Component<'_>) -> Status {
