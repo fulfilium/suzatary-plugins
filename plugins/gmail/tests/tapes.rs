@@ -4,6 +4,8 @@
 //! A request that is not on the step's list is refused, as the host refuses a place the manifest
 //! does not allow.
 
+use std::num::NonZeroUsize;
+
 use base64::Engine as _;
 use gmail::cursor::Cursor;
 use gmail::pull::{Ask, Day, Fetched, Message, Seen, Term, WINDOW, pull};
@@ -24,6 +26,8 @@ struct Step {
     /// What the step shows, in a sentence.
     note: String,
     ask: Request,
+    /// How many messages the pull may take; 50 when the step says nothing.
+    window: Option<NonZeroUsize>,
     /// Each request the pull may make, in the order it makes them.
     answers: Vec<Answer>,
     #[serde(flatten)]
@@ -175,7 +179,12 @@ fn every_tape_replays_to_what_it_says() {
                     Answer::fetched,
                 )
             };
-            let pulled = pull(&mut get, &step.ask.ask(), cursor.as_deref(), WINDOW);
+            let pulled = pull(
+                &mut get,
+                &step.ask.ask(),
+                cursor.as_deref(),
+                step.window.unwrap_or(WINDOW),
+            );
             assert_eq!(asked, step.answers.len(), "{shown}: requests made");
             match (&step.outcome, pulled) {
                 (

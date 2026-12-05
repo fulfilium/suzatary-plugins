@@ -375,22 +375,39 @@ fn follow(
         return Ok((Vec::new(), Cursor::Fresh));
     }
     let changes: Changes = json("following the history", (status, body))?;
-    searched.push(format!(
-        "history from {history}: {} records",
-        changes.history.len()
-    ));
-    let reached = match (changes.next, changes.history.last()) {
-        (Some(_), Some(last)) => last.id,
+    let total = changes.history.len();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut added = Vec::new();
+    let mut last = None;
+    let mut taken = 0;
+    for record in changes.history {
+        let new: Vec<Labelled> = record
+            .added
+            .into_iter()
+            .map(|added| added.message)
+            .filter(|message| !has(&message.labels, "SPAM") && !has(&message.labels, "TRASH"))
+            .filter(|message| !seen.contains(&message.id.0))
+            .collect();
+        // The first record is always taken, so a pull never stands still on a record that is
+        // larger than a window.
+        if taken > 0 && added.len() + new.len() > window.get() {
+            break;
+        }
+        seen.extend(new.iter().map(|message| message.id.0.clone()));
+        added.extend(new);
+        last = Some(record.id);
+        taken += 1;
+    }
+    let left = total - taken;
+    searched.push(if left == 0 {
+        format!("history from {history}: {taken} records")
+    } else {
+        format!("history from {history}: {taken} records, {left} more on the page")
+    });
+    let reached = match (last, changes.next) {
+        (Some(last), Some(_)) => last,
+        (Some(last), None) if left > 0 => last,
         (Some(_) | None, _) => changes.history_id,
     };
-    let mut seen = std::collections::BTreeSet::new();
-    let added = changes
-        .history
-        .into_iter()
-        .flat_map(|record| record.added)
-        .map(|added| added.message)
-        .filter(|message| !has(&message.labels, "SPAM") && !has(&message.labels, "TRASH"))
-        .filter(|message| seen.insert(message.id.0.clone()))
-        .collect();
     Ok((added, Cursor::Caught { history: reached }))
 }

@@ -9,8 +9,10 @@ grant and never holds a token.
 
 `pull::pull` is the whole component as a function over `get`, which takes a path under
 `https://gmail.googleapis.com` and returns a status and a body. A pull makes at most one request
-for the profile, one for a page of ids (or of history records) and one for each message, 50 at
-most, so it stays under the host's cap of 64 requests.
+for the profile, one for a page of ids (or of history records) and one for each message. A listing page holds 50
+ids at most. A history page holds 50 records, and the pull takes whole records in order while the
+messages they add stay within 50, so it stays under the host's cap of 64 requests; the first
+record is always taken, so a pull never stands still.
 
 | Ask | Takes | Cursor |
 |---|---|---|
@@ -29,7 +31,7 @@ JSON, one of `{"state": "fresh"}`, `{"state": "backfill", "history": "<id>", "pa
 and `{"state": "caught", "history": "<id>"}`. A first pull reads the profile's history id, lists
 the mailbox from the day asked, and keeps the next page's token with that history id. When the
 listing is spent, the cursor is `caught` at that id, and each later pull reads one page of
-`history.list` and moves to its last record, or, on the last page, to the mailbox's own history
+`history.list` and moves to the last record taken, or, once the last page is spent, to the mailbox's own history
 id. Google answers 404 for a history id it no longer keeps: the pull then says so in `searched`
 and the cursor is `fresh` again, which the host's hash check makes harmless. See `src/cursor.rs`.
 
@@ -121,7 +123,7 @@ text and the test encodes it. A tape holds invented names and `example.test` add
 | Tape | Shows |
 |---|---|
 | `raw-message` | a first listing and its next page, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
-| `history-page` | a page of history with spam and a repeat left out, the last page, a history id Google dropped |
+| `history-page` | a page of history with spam and a repeat left out, the last page, a page that adds more than a window taken in two pulls, a history id Google dropped |
 | `lapsed-grant` | the host's refusal and Google's 401, both ending the pull |
 
 ## Develop
