@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 35c209a0f93657bba7e637875360b8e181e9d4ba026513455302373bbe08feef # shrinks to folders = [Mailbox { name: "INBOX", uidvalidity: "7", junk: false, messages: [Held { uid: 17, date: "2026-11-09", raw: "Message-Id: <INBOX.17@example.test>\r\n\r\nHello from INBOX\r\n" }, Held { uid: 28, date: "2026-11-02", raw: "Message-Id: <INBOX.28@example.test>\r\n\r\nHello from INBOX\r\n" }] }], expunged = {17}, window = 1, day = 1
+cc c729de07d97ca4a5c054e94810cbfad364f2f7c392539b92853e96f294b39124 # shrinks to folders = [Mailbox { name: "INBOX", uidvalidity: "7", junk: false, messages: [Held { uid: 53, date: "2026-11-09", raw: "Message-Id: <INBOX.53@example.test>\r\n\r\nHello from INBOX\r\n" }] }], expunged = {53}, window = 1, day = 1

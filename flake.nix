@@ -5,7 +5,7 @@
     # The host at the commit `wit/contract.lock` names: its `plugin-check`, and its pins of nixpkgs,
     # crane and the Rust toolchain, so a plugin builds with the toolchain core builds its own with.
     # Move this url and the lock together.
-    suzatary-core.url = "github:fulfilium/suzatary-core/038025eb4009e50a1d6057a842936db4d87b338c";
+    suzatary-core.url = "github:fulfilium/suzatary-core/5885563084d861bcd3677523973f20436e57299f";
     nixpkgs.follows = "suzatary-core/nixpkgs";
     flake-utils.follows = "suzatary-core/flake-utils";
     crane.follows = "suzatary-core/crane";
@@ -62,6 +62,8 @@
           let
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
             inherit (manifest name) component schema;
+            # Cargo names the artifact after the library, with `_` where the package has `-`.
+            artifact = lib.replaceStrings [ "-" ] [ "_" ] name;
           in
           craneLib.mkCargoDerivation (common // {
             pname = name;
@@ -78,7 +80,7 @@
             installPhaseCommand = ''
               mkdir -p "$out/${name}"
               cp plugins/${name}/plugin.toml "$out/${name}/plugin.toml"
-              cp target/wasm32-wasip2/release/${name}.wasm "$out/${name}/${component}"
+              cp target/wasm32-wasip2/release/${artifact}.wasm "$out/${name}/${component}"
               cp -L plugins/${name}/${schema} "$out/${name}/${schema}"
               cp -r plugins/${name}/tapes "$out/${name}/tapes"
             '';
@@ -93,6 +95,12 @@
 
         plugin-check = suzatary-core.packages.${system}.plugin-check;
 
+        # The bundles of the `mailbox` world. Core's plugin-check at contract 0.5 loads `source`
+        # components only, so it cannot admit these: their tapes are replayed by `cargo test`
+        # until it hosts a mailbox.
+        mailboxes = [ "imap-mailbox" ];
+        sources = lib.subtractLists mailboxes names;
+
         # `nix run .#check -- plugins/<name>`: core's admission laws over that bundle as this tree
         # builds it. It prints the admission record when every law holds.
         check = pkgs.writeShellApplication {
@@ -105,7 +113,13 @@
             name="$(basename "$1")"
             shift
             case "$name" in
-              ${lib.concatMapStrings (name: "${name}) bundle=${bundles.${name}}/${name} ;;\n") names}
+              ${lib.concatMapStrings (name: "${name}) bundle=${bundles.${name}}/${name} ;;\n") sources}
+              ${lib.concatMapStrings (name: ''
+                ${name})
+                  echo "check: $name is a mailbox, which core's plugin-check does not host yet: cargo test -p $name replays its tapes" >&2
+                  exit 2
+                  ;;
+              '') mailboxes}
               *)
                 echo "check: plugins/ has no bundle $name" >&2
                 exit 2
@@ -153,9 +167,10 @@
         checks = bundles // {
           # Core's admission laws over each bundle, offline, over its tapes.
           admitted = pkgs.runCommand "admitted" { } ''
+            touch "$out"
             ${lib.concatMapStrings (name: ''
               ${lib.getExe plugin-check} ${bundles.${name}}/${name} >>"$out"
-            '') names}
+            '') sources}
           '';
           # The committed SHA256SUMS is the build's.
           sums = pkgs.runCommand "sums" { } ''

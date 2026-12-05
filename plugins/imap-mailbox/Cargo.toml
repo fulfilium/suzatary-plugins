@@ -1,0 +1,37 @@
+[package]
+name = "imap-mailbox"
+description = "Suzatary's mail plugin: a mailbox component that pulls an IMAP account folder by folder, in windows of UIDs"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+publish = false
+
+# A plain library here, so the workspace's native build tests and lints the pull like any other
+# crate. The component is this library built as a `cdylib` for wasm32-wasip2.
+[lib]
+name = "imap_mailbox"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror = "2"
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+# The Prodrome's reader of a declared schema, to hold the bundle's schema to its laws.
+prodrome_declared.workspace = true
+proptest.workspace = true
+# The bundle's tapes, read as the tests replay them.
+toml = "0.9"
+
+[lints]
+workspace = true
+
+# ONE TEST BINARY (`autotests = false` above): every file under `tests/` is a module of
+# `tests/all.rs`.
+[[test]]
+name = "all"
+path = "tests/all.rs"
