@@ -15,6 +15,8 @@ publication of their builds.
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
 
 `plugins/ics` is the calendar: it reads secret iCal links and emits one item per occurrence.
+`plugins/imap-mailbox` is the mail component: it pulls an IMAP account folder by folder, for the
+bundles of the mail providers.
 
 ## Write a plugin
 

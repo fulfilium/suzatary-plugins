@@ -1,0 +1,1 @@
+Schema(key='message', events=(Event(name='Landed', fields=(Field(name='message', type=Text()), Field(name='at', type=Instant()), Field(name='actor', type=Text()))),), registers=())

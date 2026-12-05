@@ -1,0 +1,57 @@
+# imap-mailbox
+
+A `mailbox` component (contract 0.5) that pulls an IMAP account through the host's read-only
+session, folder by folder, and returns the bytes the server sent. The host signs in, sends every
+command and lands every message. A provider's bundle names this component and says where the
+server is and who signs in.
+
+## The pull
+
+`pull::pull` is the whole component as a function over a `Server`, the four calls of the host's
+session (`list-folders`, `examine`, `search`, `fetch-peek`). For each folder the ask reads:
+
+1. `examine` it, which gives its UIDVALIDITY.
+2. `search` with the ask's keys.
+3. Drop every UID up to the folder's frontier, if the cursor holds one for this UIDVALIDITY.
+4. Take the first `WINDOW` (50) of the rest and `fetch-peek` them.
+5. Move the folder's frontier to the highest UID the server returned.
+
+| Ask | Folders | Takes | Cursor |
+|---|---|---|---|
+| `routine(day)` | every folder but junk | the next window above each frontier | moves |
+| `older(keys)` | every folder but junk | the newest window of the matches | as it came |
+| `junk` | the folder marked `\Junk` | the newest window | as it came |
+
+A routine message lands unseen, an older or junk one seen: the session reports no flags.
+
+A pull takes one window from a folder, and `searched` says how many matches wait; the host's
+next call continues. A folder that fails is named in `searched` and keeps its frontier, and the
+other folders go on. A cursor this plugin did not write starts every folder again, which the
+host's hash check makes harmless.
+
+## The cursor
+
+JSON, `{"folders": {"<name>": {"validity": "<UIDVALIDITY>", "taken": <UID>}}}`. A folder that
+has returned nothing has no entry. See `src/cursor.rs`.
+
+## What contract 0.5 does not give it
+
+- **The grant's name.** `imap.open` takes the name of a grant, and the host lends a plugin only
+  its link credentials. The component opens the one name in `credentials`, and refuses a call
+  that lends none or several.
+- **The account's declared folders.** The host refuses a pull that names a leaf its account does
+  not declare, and the plugin cannot see them. It reads every folder the server lists but junk
+  (`Ask::reads`). A server with a folder the account does not declare gets its pull refused.
+
+## Tapes
+
+`tapes/*.tape` are not core's HTTP tapes: a mailbox has no HTTP to record. A tape is a scripted
+server (`[[folders]]`) and the `[[steps]]` pulled against it in order, each from the cursor the
+last returned, with what each must take, say and return. Core's `plugin-check` does not host a
+mailbox at 0.5, so `cargo test -p imap-mailbox` replays them, and `nix flake check` leaves this
+bundle out of `admitted`. A tape holds invented names and `example.test` addresses only.
+
+## Develop
+
+`cargo test -p imap-mailbox`: the laws (`tests/laws.rs`), the tapes, and the bundle's schema.
+`nix build .#imap-mailbox` builds the bundle.
