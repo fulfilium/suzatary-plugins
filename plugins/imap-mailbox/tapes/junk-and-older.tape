@@ -47,8 +47,8 @@ messages = [
 ask = "junk"
 items = 2
 
-# A search of older mail reads every folder but junk. Core's scripted server answered 6, every
-# message outside junk, whatever the key.
+# A search of older mail reaches the plugin. Core's scripted server answers 6 whatever the key, so
+# this does not show that the search filters: tests/tapes/windows-and-arrivals.tape checks that.
 [[steps]]
 ask = { older = [{ from = "shop@example.test" }] }
 items = 6

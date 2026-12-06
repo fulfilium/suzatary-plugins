@@ -1,5 +1,6 @@
 //! The tape `suzatary plugin check` cannot read, replayed through the pure pull: a window the tape
-//! sets, mail that arrives between two pulls, and a folder replaced between them. A tape is a scripted IMAP server and
+//! sets, mail that arrives between two pulls, and a folder replaced between them. It also holds
+//! the junk sweep and the older search, whose filter core's scripted server does not apply. A tape is a scripted IMAP server and
 //! the pulls made against it, in order, each from the cursor the last returned. Every step says
 //! what the server did first, and what the pull must take, say and return.
 

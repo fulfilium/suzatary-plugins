@@ -52,7 +52,8 @@ mail. A tape holds invented names and `example.test` addresses only.
 
 `tests/tapes/windows-and-arrivals.tape` is the one tape core's format cannot say, replayed by
 `tests/tapes.rs`: a backlog drained in windows of two, mail that arrives between two pulls, and a
-folder replaced under a new UIDVALIDITY.
+folder replaced under a new UIDVALIDITY, then the junk sweep and an older search, whose filter
+core's scripted server does not apply.
 
 ## Develop
 

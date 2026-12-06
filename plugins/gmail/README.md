@@ -118,10 +118,11 @@ left. A message's `raw` is base64url in the answer's body. A tape holds invented
 | `history-page` | a page of history with spam and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
 | `lapsed-grant` | Google's 401 for the spam sweep, which ends the pull |
 
-`tests/tapes/` holds the three tapes core's format cannot say, replayed by `tests/tapes.rs`:
-`history-window` (a page that adds more than a pull's window, which the tape cannot set),
-`backfill-pages` (a first listing that ends on a next page, which core's idempotent law refuses)
-and `host-refusal` (the host refusing the grant part-way through a run).
+`tests/tapes/` holds what core's format cannot say, replayed by `tests/tapes.rs`: `history-window`
+(a page that adds more than a pull's window, which the tape cannot set), `backfill-pages` (a first
+listing that ends on a next page, which core's idempotent law refuses) and `lapsed-grant` (the host
+refusing the grant part-way through a run). It also holds what each pull took, said and returned,
+which core's tape does not check: `history-records`, `history-dropped` and `older-and-junk`.
 
 ## Develop
 

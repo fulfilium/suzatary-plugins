@@ -1,7 +1,9 @@
-//! The tapes `suzatary plugin check` cannot read, replayed through the pure pull: `history-window`
+//! The tapes `suzatary plugin check` cannot read, replayed through the pure pull, and the cursors,
+//! `searched` lines and messages its steps assert, which core's tape does not: `history-window`
 //! needs a window the tape sets, `backfill-pages` stops a first pull part-way, which the
-//! idempotent law refuses, and `host-refusal` needs the host to refuse a grant part-way through a
-//! run. A tape is the pulls made against an
+//! idempotent law refuses, `lapsed-grant` needs the host to refuse a grant part-way through a
+//! run, and `history-records`, `history-dropped` and `older-and-junk` keep what each pull took,
+//! said and returned. A tape is the pulls made against an
 //! invented mailbox, in order, each from the cursor the last returned. A step lists what Google
 //! answers to each request, and what the pull must take, say and return, or why it must fail.
 //! A request that is not on the step's list is refused, as the host refuses a place the manifest
