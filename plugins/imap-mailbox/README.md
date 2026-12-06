@@ -106,14 +106,11 @@ Gaps:
 `tapes/*.tape` are core's mailbox tapes, which `suzatary plugin check` replays through the
 component: a `[mailbox]` of folders and messages, and `[[steps]]` that pull again from the cursor
 the run before left. `junk-and-older` shows a routine pull, the junk sweep and a search of older
-mail. A tape holds invented names and `example.test` addresses only.
-
-`tests/tapes/windows-and-arrivals.tape` is the one tape core's format cannot say, replayed by
-`tests/tapes.rs`: a backlog drained in windows of two, mail that arrives between two pulls, and a
-folder replaced under a new UIDVALIDITY, then the junk sweep and an older search, whose filter
-core's scripted server does not apply.
+mail, which core's scripted server filters by its key. `windows-and-arrivals` drains a backlog of
+120 messages in windows of 50, with the junk sweep and an older search between two pulls, mail that
+arrives between two pulls, and a folder replaced under a new UIDVALIDITY. A tape holds invented names and `example.test` addresses only.
 
 ## Develop
 
-`cargo test -p imap-mailbox`: the laws (`tests/laws.rs`), the tape under `tests/tapes/`, and the bundle's schema. `nix flake check` runs `plugin check` over `tapes/`.
+`cargo test -p imap-mailbox`: the laws (`tests/laws.rs`) and the bundle's schema. `nix flake check` runs `plugin check` over `tapes/`.
 `nix build .#imap-mailbox` builds the bundle.

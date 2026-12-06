@@ -7,5 +7,3 @@ mod contract;
 mod laws;
 #[path = "scripted.rs"]
 mod scripted;
-#[path = "tapes.rs"]
-mod tapes;

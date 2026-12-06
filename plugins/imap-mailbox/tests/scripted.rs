@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 
 use imap_mailbox::cursor::{Uid, Validity};
 use imap_mailbox::pull::{Folder, Server};
-use serde::Deserialize;
 
 /// What a scripted search is asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,8 +15,7 @@ pub enum Key {
     Text(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Held {
     pub uid: u32,
     /// The day the server received it, `YYYY-MM-DD`.
@@ -25,12 +23,10 @@ pub struct Held {
     pub raw: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mailbox {
     pub name: String,
     pub uidvalidity: String,
-    #[serde(default)]
     pub junk: bool,
     pub messages: Vec<Held>,
 }

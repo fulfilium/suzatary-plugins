@@ -24,8 +24,6 @@ wit-bindgen.workspace = true
 # The Prodrome's reader of a declared schema, to hold the bundle's schema to its laws.
 prodrome_declared.workspace = true
 proptest.workspace = true
-# The bundle's tapes, read as the tests replay them.
-toml = "0.9"
 
 [lints]
 workspace = true
