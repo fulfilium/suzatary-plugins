@@ -34,11 +34,11 @@ status = 200
 body = '''{"value":[{"id":"AAMkAdaExample="},{"id":"AAMkBoExample="}]}'''
 
 [[answers]]
-url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees"
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees"
 status = 403
 body = '''{"error":{"code":"ErrorAccessDenied","message":"Access is denied."}}'''
 
 [[answers]]
-url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkBoExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees"
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkBoExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees"
 status = 200
 body = '''{"value":[{"id":"lunch1","iCalUId":"lunch@example.test","subject":"Lunch","isAllDay":false,"start":{"dateTime":"2026-12-04T12:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-04T13:00:00.0000000","timeZone":"UTC"}}]}'''

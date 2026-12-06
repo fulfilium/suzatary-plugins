@@ -36,10 +36,11 @@ status = 200
 body = '''{"value":[{"id":"AAMkAdaExample="}]}'''
 
 [[answers]]
-url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees"
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees"
 status = 200
 body = '''{"value":[{"id":"choir_1","iCalUId":"choir@example.test","subject":"Choir practice","type":"occurrence","isAllDay":false,"isCancelled":false,"showAs":"busy","location":{"displayName":"Village hall"},"originalStart":"2026-12-02T18:00:00Z","attendees":[{"emailAddress":{"name":"Bo","address":"bo@example.test"}},{"emailAddress":{"name":"cy@example.test","address":"cy@example.test"}}],"start":{"dateTime":"2026-12-02T18:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-02T20:00:00.0000000","timeZone":"UTC"}},
   {"id":"dentist1","iCalUId":"dentist@example.test","subject":"Dentist","isAllDay":false,"showAs":"tentative","start":{"dateTime":"2026-12-03T10:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-03T10:30:00.0000000","timeZone":"UTC"}},
   {"id":"birthday1","iCalUId":"birthday@example.test","subject":"Ada's birthday","isAllDay":true,"showAs":"free","start":{"dateTime":"2026-12-12T00:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-13T00:00:00.0000000","timeZone":"UTC"}},
-  {"id":"bake1","iCalUId":"bake@example.test","subject":"Bake sale","isAllDay":false,"isCancelled":true,"start":{"dateTime":"2026-12-05T09:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-05T11:00:00.0000000","timeZone":"UTC"}},
+  {"id":"bake1","iCalUId":"bake@example.test","subject":"Bake sale","isAllDay":false,"isCancelled":true,"showAs":"tentative","start":{"dateTime":"2026-12-05T09:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-05T11:00:00.0000000","timeZone":"UTC"}},
+  {"id":"quiz1","iCalUId":"quiz@example.test","subject":"Quiz night","isAllDay":false,"showAs":"busy","responseStatus":{"response":"tentativelyAccepted"},"start":{"dateTime":"2026-12-06T19:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-06T21:00:00.0000000","timeZone":"UTC"}},
   {"id":"nostart1","iCalUId":"nostart@example.test","subject":"No start"}]}'''

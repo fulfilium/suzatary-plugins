@@ -27,3 +27,6 @@ PLUGIN_MICROSOFT_CALENDAR = "example-refresh-token"
 url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 status = 400
 body = '''{"error":"invalid_grant","error_description":"The refresh token has expired."}'''
+
+[[steps]]
+fails = "could not sign in"

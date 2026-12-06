@@ -25,7 +25,8 @@ An item's calendar is `PLUGIN_MICROSOFT_<calendar id>`, so its actor is `microso
 names this plugin `microsoft`. Its uid is the event's `iCalUId`, and its occurrence the
 `originalStart` of an occurrence of a series (the start of any other event), spelt as the iCal
 reader spells it. An all-day event keeps the dates of its start and end. `isCancelled` is
-`cancelled`, `showAs = tentative` is `tentative`, and every other event is `confirmed`. An event
+`cancelled` and wins over the rest; `showAs = tentative` or a `responseStatus` of `tentativelyAccepted`
+is `tentative`; every other event is `confirmed`. An event
 with no start, or an end that is before its start, is left out and said. An attendee is named by
 Graph's `emailAddress.name`, and `ics::item::names` counts the others, so no item names an
 address.
@@ -82,10 +83,10 @@ Graph's answer to each URL. A tape holds invented names and `example.test` addre
 
 | Tape | Shows |
 |---|---|
-| `events-page` | one page of events: an occurrence of a series, a tentative event, an all-day one and a cancelled one, with an event that has no start left out |
+| `events-page` | one page of events: an occurrence of a series, a tentative event (`showAs`), one tentatively accepted (`responseStatus`), an all-day one and a cancelled one, with an event that has no start left out |
 | `events-next-page` | a page that ends in `@odata.nextLink`, and the page that link names |
 | `calendar-refused` | a 403 for one calendar's events, which leaves that calendar as it was while the sync goes on |
-| `lapsed-grant` | the token endpoint's `invalid_grant` for the stored refresh token, so the host cannot sign in |
+| `lapsed-grant` | the token endpoint's `invalid_grant` for the stored refresh token: the sync fails with "could not sign in" |
 
 `tests/contract.rs` holds one item of each shape to the vendored calendar schema.
 

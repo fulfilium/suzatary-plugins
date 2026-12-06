@@ -19,8 +19,7 @@ const PREFIX: &str = "PLUGIN_MICROSOFT_";
 const SERVICE: &str = "Graph";
 
 /// The fields of an event this plugin reads, and so the only ones Graph sends.
-const SELECT: &str =
-    "id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees";
+const SELECT: &str = "id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees";
 
 /// The calendars the account lists, as the names its items are made under.
 ///
@@ -134,6 +133,8 @@ struct Event {
     cancelled: bool,
     #[serde(rename = "showAs")]
     show_as: Option<ShowAs>,
+    #[serde(rename = "responseStatus")]
+    response: Option<Response>,
     /// For an occurrence or an exception of a recurring event, the start the series gave it.
     #[serde(rename = "originalStart")]
     original: Option<String>,
@@ -163,6 +164,20 @@ struct GuestAddress {
 #[serde(rename_all = "camelCase")]
 enum ShowAs {
     Tentative,
+    #[serde(other)]
+    Otherwise,
+}
+
+/// The account's own answer to the invitation: only a tentative one changes the item.
+#[derive(Debug, Deserialize)]
+struct Response {
+    response: Option<Answer>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Answer {
+    TentativelyAccepted,
     #[serde(other)]
     Otherwise,
 }
@@ -257,10 +272,17 @@ impl Event {
                     .map_err(|why| format!("{at}: {why}"))
             })
             .transpose()?;
-        let status = match (self.cancelled, self.show_as) {
-            (true, _) => Status::Cancelled,
-            (false, Some(ShowAs::Tentative)) => Status::Tentative,
-            (false, Some(ShowAs::Otherwise) | None) => Status::Confirmed,
+        let shown = matches!(self.show_as, Some(ShowAs::Tentative));
+        let answered = matches!(
+            self.response.as_ref().and_then(|status| status.response),
+            Some(Answer::TentativelyAccepted)
+        );
+        let status = if self.cancelled {
+            Status::Cancelled
+        } else if shown || answered {
+            Status::Tentative
+        } else {
+            Status::Confirmed
         };
         let guests: Vec<Option<&str>> = self
             .attendees
