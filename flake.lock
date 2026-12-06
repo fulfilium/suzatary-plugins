@@ -173,13 +173,13 @@
         "narHash": "sha256-NZJIdQn5y9NgkFafhmsUFwT3ZrlEVximY0cs3Sc09Nk=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "14100b3720a0acbcd7ae6b3dcb28151543407447",
+        "rev": "e14754b119aa5ec71d951689bd0093a7d6a1d07b",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "14100b3720a0acbcd7ae6b3dcb28151543407447",
+        "rev": "e14754b119aa5ec71d951689bd0093a7d6a1d07b",
         "type": "github"
       }
     },
