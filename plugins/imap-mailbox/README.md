@@ -45,13 +45,17 @@ has returned nothing has no entry. See `src/cursor.rs`.
 
 ## Tapes
 
-`tapes/*.tape` are not core's HTTP tapes: a mailbox has no HTTP to record. A tape is a scripted
-server (`[[folders]]`) and the `[[steps]]` pulled against it in order, each from the cursor the
-last returned, with what each must take, say and return. Core's `plugin-check` does not host a
-mailbox at 0.6, so `cargo test -p imap-mailbox` replays them, and `nix flake check` leaves this
-bundle out of `admitted`. A tape holds invented names and `example.test` addresses only.
+`tapes/*.tape` are core's mailbox tapes, which `suzatary plugin check` replays through the
+component: a `[mailbox]` of folders and messages, and `[[steps]]` that pull again from the cursor
+the run before left. `junk-and-older` shows a routine pull, the junk sweep and a search of older
+mail. A tape holds invented names and `example.test` addresses only.
+
+`tests/tapes/windows-and-arrivals.tape` is the one tape core's format cannot say, replayed by
+`tests/tapes.rs`: a backlog drained in windows of two, mail that arrives between two pulls, and a
+folder replaced under a new UIDVALIDITY, then the junk sweep and an older search, whose filter
+core's scripted server does not apply.
 
 ## Develop
 
-`cargo test -p imap-mailbox`: the laws (`tests/laws.rs`), the tapes, and the bundle's schema.
+`cargo test -p imap-mailbox`: the laws (`tests/laws.rs`), the tape under `tests/tapes/`, and the bundle's schema. `nix flake check` runs `plugin check` over `tapes/`.
 `nix build .#imap-mailbox` builds the bundle.

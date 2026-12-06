@@ -1,6 +1,8 @@
 # One invented mailbox, pulled in windows of two: a backlog drained over three pulls, new mail,
-# a folder the server renumbers (its UIDVALIDITY changes), and the junk sweep and a search of
-# older mail, which leave the cursor as it was. Every name and address here is made up.
+# a folder the server renumbers (its UIDVALIDITY changes), and the junk sweep and a search of older
+# mail, which leave the cursor as it was. core's tape cannot set the window,
+# let mail arrive between two runs, or replace a folder between them. Every name and address here
+# is made up.
 
 [[folders]]
 name = "INBOX"

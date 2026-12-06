@@ -1,4 +1,6 @@
-//! Each tape of the bundle replayed through the pure sync. A tape is the syncs made against an
+//! The tapes `suzatary plugin check` cannot read, replayed through the pure sync: `calendar-gone`
+//! needs a world that changes between two syncs, and `lapsed-grant` needs the host to refuse a
+//! grant and a first sync that fails. A tape is the syncs made against an
 //! invented account, in order, each from the cursor the last returned, at a fixed instant. A step
 //! lists what Google answers to each request, and what the sync must learn, or why it must fail.
 //! A request that is not on the step's list is refused, as the host refuses a place the manifest
@@ -75,7 +77,8 @@ impl Answer {
 
 #[test]
 fn every_tape_replays_to_what_it_says() {
-    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tapes")).expect("tapes/");
+    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tapes"))
+        .expect("tests/tapes/");
     let mut replayed = 0;
     for entry in tapes {
         let path = entry.expect("an entry").path();

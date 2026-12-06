@@ -5,5 +5,3 @@
 mod calendar;
 #[path = "contract.rs"]
 mod contract;
-#[path = "tapes.rs"]
-mod tapes;

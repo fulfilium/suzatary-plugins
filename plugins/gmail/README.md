@@ -48,24 +48,17 @@ component = "sha256:<hex>"
 schema = "sha256:<hex>"
 headers = ["Accept"]
 
-# A grant reaches only these paths: no settings, no drafts, no other API of the same host.
+# A path is a prefix, which starts and ends with `/`. This one reaches the profile, the history
+# and the messages, and also settings and drafts: the scopes bound what Google answers.
 [[plugins.reach]]
 origin = "https://gmail.googleapis.com"
-paths = [
-  "/gmail/v1/users/me/profile",
-  "/gmail/v1/users/me/history",
-  "/gmail/v1/users/me/messages",
-]
+paths = ["/gmail/v1/users/me/"]
 
 [[plugins.grants]]
-name = "google"
+name = "PLUGIN_GMAIL_GOOGLE"
 purpose = ["read", "send"]
 origin = "https://gmail.googleapis.com"
-paths = [
-  "/gmail/v1/users/me/profile",
-  "/gmail/v1/users/me/history",
-  "/gmail/v1/users/me/messages",
-]
+paths = ["/gmail/v1/users/me/"]
 
 [plugins.grants.flow]
 kind = "auth-code"
@@ -110,22 +103,27 @@ base64url, under this grant. The component has no code for it, so no tape does e
   so an account signs in once for each bundle.
 - **A submission in the deployment.** No key of `[[plugins]]` or `[setup]` declares `raw-post`
   at 0.6; the table above does not either.
-- **A tape in `plugin-check`.** It hosts the `source` world only, so `cargo test -p gmail`
-  replays the tapes and `nix flake check` leaves this bundle out of `admitted`.
 
 ## Tapes
 
-`tapes/*.tape` are not core's HTTP tapes: they are the pulls made against an invented mailbox,
-each from the cursor the last returned, with what Google answers to each request and what each
-pull must take, say and return. Where an answer carries a message, the tape writes its `raw` as
-text and the test encodes it. A tape holds invented names and `example.test` addresses only.
+`tapes/*.tape` are core's mailbox tapes, which `suzatary plugin check` replays through the
+component: the account's `[mailbox]`, the grant, reach and headers as the deployment writes them,
+what Google answers to each URL, and `[[steps]]` that pull again from the cursor the run before
+left. A message's `raw` is base64url in the answer's body. A tape holds invented names and
+`example.test` addresses only.
 
 | Tape | Shows |
 |---|---|
-| `raw-message` | a first listing and its next page, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
-| `history-page` | a page of history with spam and a repeat left out, the last page, a page that adds more than a window taken in two pulls, a history id Google dropped |
-| `lapsed-grant` | the host's refusal and Google's 401, both ending the pull |
+| `raw-message` | a first listing, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
+| `history-page` | a page of history with spam and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
+| `lapsed-grant` | Google's 401 for the spam sweep, which ends the pull |
+
+`tests/tapes/` holds what core's format cannot say, replayed by `tests/tapes.rs`: `history-window`
+(a page that adds more than a pull's window, which the tape cannot set), `backfill-pages` (a first
+listing that ends on a next page, which core's idempotent law refuses) and `lapsed-grant` (the host
+refusing the grant part-way through a run). It also holds what each pull took, said and returned,
+which core's tape does not check: `history-records`, `history-dropped` and `older-and-junk`.
 
 ## Develop
 
-`cargo test -p gmail`: the tapes and the bundle's schema. `nix build .#gmail` builds the bundle.
+`cargo test -p gmail`: the bundle's schema and the tapes under `tests/tapes/`. `nix flake check` runs `plugin check` over `tapes/`. `nix build .#gmail` builds the bundle.
