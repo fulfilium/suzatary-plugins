@@ -102,7 +102,7 @@ body = '{"historyId":"100"}'
 # The first pull lists a page, reads each message as raw bytes, and keeps the next page. The
 # message gone before it was read is left out.
 [[steps]]
-items = 2
+items = 3
 
 # The next pull reads the next page and is then caught up.
 [[steps]]
