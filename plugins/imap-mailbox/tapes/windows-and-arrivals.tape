@@ -20,7 +20,7 @@ ask = { routine = "2026-11-24" }
 [[mailbox.folders]]
 name = "INBOX"
 role = "inbox"
-uidvalidity = "7"
+uidvalidity = 7
 messages = [
   { uid = 1, date = "2026-11-25", raw = "From: bo@example.test\r\nTo: ada@example.test\r\nSubject: Note 1\r\n\r\nMessage 1.\r\n" },
   { uid = 2, date = "2026-11-26", raw = "From: bo@example.test\r\nTo: ada@example.test\r\nSubject: Note 2\r\n\r\nMessage 2.\r\n" },
@@ -147,7 +147,7 @@ messages = [
 [[mailbox.folders]]
 name = "Archive"
 role = "kept"
-uidvalidity = "3"
+uidvalidity = 3
 messages = [
   { uid = 1, date = "2026-11-20", raw = "From: bo@example.test\r\nTo: ada@example.test\r\nSubject: Last month\r\n\r\nA note from before.\r\n" },
   { uid = 2, date = "2026-11-26", raw = "From: shop@example.test\r\nTo: ada@example.test\r\nSubject: Receipt\r\n\r\nThank you for your order.\r\n" },
@@ -157,7 +157,7 @@ messages = [
 name = "Junk"
 role = "kept"
 attributes = "\\Junk"
-uidvalidity = "5"
+uidvalidity = 5
 messages = [
   { uid = 1, date = "2026-11-26", raw = "From: win@example.test\r\nTo: ada@example.test\r\nSubject: You have won\r\n\r\nClaim your prize.\r\n" },
   { uid = 2, date = "2026-11-27", raw = "From: win@example.test\r\nTo: ada@example.test\r\nSubject: Last chance\r\n\r\nClaim your prize.\r\n" },
@@ -198,7 +198,7 @@ items = 1
 
 [[steps.folders]]
 name = "Archive"
-uidvalidity = "4"
+uidvalidity = 4
 messages = [
   { uid = 1, date = "2026-11-26", raw = "From: shop@example.test\r\nTo: ada@example.test\r\nSubject: Receipt\r\n\r\nThank you for your order.\r\n" },
 ]
