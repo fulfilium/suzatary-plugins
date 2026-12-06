@@ -1,6 +1,7 @@
 # The Google Calendar bundle: a source over Google's REST API, in the calendar's reading schema.
+# Its manifest name is the one a deployment gives it, `google`, which is the actor of every item.
 # Its reach, headers and grant are declared by the deployment's `[[plugins]]` table, which
 # README.md gives.
-name = "google-calendar"
+name = "google"
 component = "google-calendar.wasm"
 schema = "google-calendar.schema"
