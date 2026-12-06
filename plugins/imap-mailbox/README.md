@@ -43,6 +43,64 @@ has returned nothing has no entry. See `src/cursor.rs`.
   not declare, and the plugin cannot see them. It reads every folder the server lists but junk
   (`Ask::reads`). A server with a folder the account does not declare gets its pull refused.
 
+## A Microsoft 365 account
+
+The same component serves Microsoft 365 mail. There is no `plugins/microsoft/` directory: a bundle
+is a component, and a provider is a deployment's `[[plugins]]` table, as the other READMEs give it.
+This one is named `microsoft`, so its grants begin `PLUGIN_MICROSOFT_`. The client id is the
+deployment's own value, a public client with no secret.
+
+```toml
+[[plugins]]
+name = "microsoft"
+from = "plugins:<commit>"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+servers = ["outlook.office365.com:993"]
+
+[[plugins.grants]]
+name = "PLUGIN_MICROSOFT_IMAP"
+purpose = ["read"]
+server = "outlook.office365.com:993"
+
+[plugins.grants.flow]
+kind = "device-code"
+token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+client-id = "PLUGIN_MICROSOFT_CLIENT_ID"
+scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
+
+[[plugins.grants]]
+name = "PLUGIN_MICROSOFT_SMTP"
+purpose = ["send"]
+server = "smtp.office365.com:587"
+
+[plugins.grants.flow]
+kind = "device-code"
+token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+client-id = "PLUGIN_MICROSOFT_CLIENT_ID"
+scope = "https://outlook.office.com/SMTP.Send offline_access"
+
+[plugins.submission]
+kind = "smtp"
+endpoint = "smtp.office365.com:587"
+security = "starttls"
+grant = "PLUGIN_MICROSOFT_SMTP"
+```
+
+Microsoft's device code gives a token for one resource, and the IMAP and SMTP scopes name two,
+so the account signs in once for each. The host trades each stored refresh token for an access
+token and writes a rotated one back under the grant's own name. The component opens only the
+read grant; the host sends mail under the other, and the component has no code for it.
+
+`tapes/microsoft-device-code.tape` shows the read grant: the token endpoint answers like any other
+URL and one pull lands two messages.
+
+Gaps:
+
+- **The authority.** The token endpoint uses `organizations`, as the core does today. A personal
+  Microsoft account needs `consumers`, which the contract does not let a deployment choose yet.
+- **A third consent.** The Graph calendar will need a third grant, for the same reason.
+
 ## Tapes
 
 `tapes/*.tape` are core's mailbox tapes, which `suzatary plugin check` replays through the
