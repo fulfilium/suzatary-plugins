@@ -72,6 +72,9 @@ scope = "https://graph.microsoft.com/Calendars.Read offline_access"
 
 - **A path that is not a prefix.** The reach cannot name `/v1.0/me/calendars` alone, so it covers
   all of `/v1.0/me/`, and the `Calendars.Read` scope is what keeps the plugin out of the mail.
+- **A tape that expects a failed first pull.** The tape format at the pinned core has no top-level
+  `fails`, and a step is a run after the first, so a lapsed grant (the token endpoint's
+  `invalid_grant`, which fails the sync with "could not sign in") has no tape here. It goes to core.
 - **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot offer
   this bundle's grant; the table above is what a deployment writes by hand.
 
@@ -86,7 +89,6 @@ Graph's answer to each URL. A tape holds invented names and `example.test` addre
 | `events-page` | one page of events: an occurrence of a series, a tentative event (`showAs`), one tentatively accepted (`responseStatus`), an all-day one and a cancelled one, with an event that has no start left out |
 | `events-next-page` | a page that ends in `@odata.nextLink`, and the page that link names |
 | `calendar-refused` | a 403 for one calendar's events, which leaves that calendar as it was while the sync goes on |
-| `lapsed-grant` | the token endpoint's `invalid_grant` for the stored refresh token: the sync fails with "could not sign in" |
 
 `tests/contract.rs` holds one item of each shape to the vendored calendar schema.
 
