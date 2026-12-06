@@ -169,8 +169,8 @@
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1796531789,
-        "narHash": "sha256-NZJIdQn5y9NgkFafhmsUFwT3ZrlEVximY0cs3Sc09Nk=",
+        "lastModified": 1796541409,
+        "narHash": "sha256-0H6ps0/KKMZl4bHa7x5yAMQCiwj5hCwd15RPueBP/Qg=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
         "rev": "e14754b119aa5ec71d951689bd0093a7d6a1d07b",
