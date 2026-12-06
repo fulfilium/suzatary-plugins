@@ -399,7 +399,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
- "toml",
  "wit-bindgen 0.62.0",
 ]
 
