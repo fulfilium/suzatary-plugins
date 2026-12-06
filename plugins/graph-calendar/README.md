@@ -1,0 +1,95 @@
+# graph-calendar
+
+A `source` component (contract 0.6) that reads each calendar of a Microsoft account over
+Microsoft Graph and emits one event of the calendar's reading schema
+(`wit/schemas/calendar.schema`, which `graph-calendar.schema` links to) per occurrence in a window
+around today. The host signs in with the deployment's `microsoft` calendar grant and attaches the
+token to each request, so the component names the grant and never holds a token. It reads only: it
+writes no event.
+
+## The sync
+
+`read::calendars` lists the account's calendars (`/v1.0/me/calendars`). `read::occurrences` reads
+one calendar's `calendarView` over the window, 250 to a page, at most 8 pages, so Graph expands
+each recurring event and no rule is read here. A page that ends in `@odata.nextLink` is followed
+only if the link is on `https://graph.microsoft.com`. The request asks for times in UTC
+(`Prefer: outlook.timezone="UTC"`), and an event in any other zone is left out and said. What the
+cursor keeps (each calendar's occurrences in the window) and what counts as learned (new or changed
+occurrences, and once, as cancelled, each one that left the calendar while still in the window) is
+`ics::sync::sync_with`, the same code that reads a secret iCal link and Google's calendars.
+`ics::rest` holds the paged read and the status check this bundle shares with any REST calendar. A
+calendar Graph refuses is left as the cursor had it, and the sync goes on; a calendar list it
+refuses ends the sync.
+
+An item's calendar is `PLUGIN_MICROSOFT_<calendar id>`, so its actor is `microsoft`: a deployment
+names this plugin `microsoft`. Its uid is the event's `iCalUId`, and its occurrence the
+`originalStart` of an occurrence of a series (the start of any other event), spelt as the iCal
+reader spells it. An all-day event keeps the dates of its start and end. `isCancelled` is
+`cancelled`, `showAs = tentative` is `tentative`, and every other event is `confirmed`. An event
+with no start, or an end that is before its start, is left out and said. An attendee is named by
+Graph's `emailAddress.name`, and `ics::item::names` counts the others, so no item names an
+address.
+
+## A Microsoft 365 account
+
+The mail of the same account is `imap-mailbox` named `microsoft`, so its grants begin
+`PLUGIN_MICROSOFT_`: this bundle's grant is `PLUGIN_MICROSOFT_CALENDAR`, a third device-code grant
+beside `PLUGIN_MICROSOFT_IMAP` and `PLUGIN_MICROSOFT_SMTP`, with the Graph calendar scope. The
+client id is the deployment's own public client id, written as a literal in the flow: a public
+client has no secret. An item's actor comes from the grant's prefix, so this table is for the name
+`microsoft`.
+
+```toml
+[[plugins]]
+name = "microsoft"
+from = "plugins:<commit>"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+headers = ["Accept", "Prefer"]
+
+# A path is a prefix, which starts and ends with `/`, so the list of calendars,
+# `/v1.0/me/calendars`, cannot be named alone: the prefix is `/v1.0/me/`, and the grant's scope
+# bounds what Graph answers.
+[[plugins.reach]]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[[plugins.grants]]
+name = "PLUGIN_MICROSOFT_CALENDAR"
+purpose = ["read"]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[plugins.grants.flow]
+kind = "device-code"
+token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+client-id = "<the app's client id>"
+scope = "https://graph.microsoft.com/Calendars.Read offline_access"
+```
+
+## What contract 0.6 does not give it
+
+- **A path that is not a prefix.** The reach cannot name `/v1.0/me/calendars` alone, so it covers
+  all of `/v1.0/me/`, and the `Calendars.Read` scope is what keeps the plugin out of the mail.
+- **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot offer
+  this bundle's grant; the table above is what a deployment writes by hand.
+
+## Tapes
+
+`tapes/*.tape` are core's source tapes, which `suzatary plugin check` replays through the
+component at a fixed instant, with the grant, reach and headers as the deployment writes them and
+Graph's answer to each URL. A tape holds invented names and `example.test` addresses only.
+
+| Tape | Shows |
+|---|---|
+| `events-page` | one page of events: an occurrence of a series, a tentative event, an all-day one and a cancelled one, with an event that has no start left out |
+| `events-next-page` | a page that ends in `@odata.nextLink`, and the page that link names |
+| `calendar-refused` | a 403 for one calendar's events, which leaves that calendar as it was while the sync goes on |
+| `lapsed-grant` | the token endpoint's `invalid_grant` for the stored refresh token, so the host cannot sign in |
+
+`tests/contract.rs` holds one item of each shape to the vendored calendar schema.
+
+## Develop
+
+`cargo test -p graph-calendar`: the contract test. `nix flake check` runs `plugin check` over
+`tapes/`. `nix build .#graph-calendar` builds the bundle.
