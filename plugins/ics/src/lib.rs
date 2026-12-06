@@ -12,6 +12,7 @@ mod attendee_name;
 mod event;
 pub mod item;
 mod recurrence;
+pub mod rest;
 pub mod sync;
 mod zone;
 
