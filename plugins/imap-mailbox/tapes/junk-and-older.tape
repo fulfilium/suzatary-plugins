@@ -47,8 +47,9 @@ messages = [
 ask = "junk"
 items = 2
 
-# A search of older mail reaches the plugin. Core's scripted server answers 6 whatever the key, so
-# this does not show that the search filters: tests/tapes/windows-and-arrivals.tape checks that.
+# A search of older mail reaches the plugin, and core's scripted server filters it by its key: the
+# shop sent one message in the inbox and one in the archive, and the invoice and the order are in
+# the inbox.
 [[steps]]
 ask = { older = [{ from = "shop@example.test" }] }
-items = 6
+items = 3

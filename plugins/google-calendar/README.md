@@ -70,12 +70,10 @@ Google's answer to each URL. A tape holds invented names and `example.test` addr
 | Tape | Shows |
 |---|---|
 | `calendar-page` | two pages of events, an instance of a recurring event, an all-day event, and an event with no start left out |
+| `calendar-gone` | an event gone from the calendar between two syncs, learned once as cancelled |
+| `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the sync |
 | `calendar-refused` | a 401 for one calendar's events, which leaves that calendar as it was while the sync goes on |
-
-`tests/tapes/` holds the two tapes core's format cannot say, replayed by `tests/tapes.rs`:
-`calendar-gone` (an event gone from the calendar between two syncs, learned once as cancelled) and
-`lapsed-grant` (the host's refusal and Google's 401 for the calendar list, which fail a sync).
 
 ## Develop
 
-`cargo test -p google-calendar`: the tapes under `tests/tapes/`. `nix flake check` runs `plugin check` over `tapes/`. `nix build .#google-calendar` builds the bundle.
+The bundle has no test of its own: `nix flake check` runs `plugin check` over `tapes/`. `nix build .#google-calendar` builds the bundle.
