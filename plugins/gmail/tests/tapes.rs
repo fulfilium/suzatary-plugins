@@ -1,4 +1,7 @@
-//! Each tape of the bundle replayed through the pure pull. A tape is the pulls made against an
+//! The tapes `suzatary plugin check` cannot read, replayed through the pure pull: `history-window`
+//! needs a window the tape sets, `backfill-pages` stops a first pull part-way, which the
+//! idempotent law refuses, and `host-refusal` needs the host to refuse a grant part-way through a
+//! run. A tape is the pulls made against an
 //! invented mailbox, in order, each from the cursor the last returned. A step lists what Google
 //! answers to each request, and what the pull must take, say and return, or why it must fail.
 //! A request that is not on the step's list is refused, as the host refuses a place the manifest
@@ -155,7 +158,8 @@ fn taken(message: &Message) -> Taken {
 
 #[test]
 fn every_tape_replays_to_what_it_says() {
-    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tapes")).expect("tapes/");
+    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tapes"))
+        .expect("tests/tapes/");
     let mut replayed = 0;
     for entry in tapes {
         let path = entry.expect("an entry").path();
