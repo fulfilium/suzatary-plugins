@@ -332,6 +332,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "graph-calendar"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ics",
+ "percent-encoding",
+ "prodrome-data",
+ "prodrome-declared",
+ "serde",
+ "serde_json",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

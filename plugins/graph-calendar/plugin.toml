@@ -1,0 +1,7 @@
+# The Microsoft Calendar bundle: a source over Microsoft Graph, in the calendar's reading schema.
+# Its manifest name is the one a deployment gives it, `microsoft`, which is the actor of every
+# item. Its reach, headers and grant are declared by the deployment's `[[plugins]]` table, which
+# README.md gives.
+name = "microsoft"
+component = "graph-calendar.wasm"
+schema = "graph-calendar.schema"
