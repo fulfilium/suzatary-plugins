@@ -1,4 +1,5 @@
-//! Each tape of the bundle replayed through the pure pull. A tape is a scripted IMAP server and
+//! The tape `suzatary plugin check` cannot read, replayed through the pure pull: a window the tape
+//! sets, mail that arrives between two pulls, and a folder replaced between them. A tape is a scripted IMAP server and
 //! the pulls made against it, in order, each from the cursor the last returned. Every step says
 //! what the server did first, and what the pull must take, say and return.
 
@@ -65,7 +66,8 @@ impl Request {
 
 #[test]
 fn every_tape_replays_to_what_it_says() {
-    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tapes")).expect("tapes/");
+    let tapes = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tapes"))
+        .expect("tests/tapes/");
     let mut replayed = 0;
     for entry in tapes {
         let path = entry.expect("an entry").path();

@@ -1,6 +1,7 @@
 # One invented mailbox, pulled in windows of two: a backlog drained over three pulls, new mail,
-# a folder the server renumbers (its UIDVALIDITY changes), and the junk sweep and a search of
-# older mail, which leave the cursor as it was. Every name and address here is made up.
+# and a folder the server renumbers (its UIDVALIDITY changes). core's tape cannot set the window,
+# let mail arrive between two runs, or replace a folder between them. Every name and address here
+# is made up.
 
 [[folders]]
 name = "INBOX"
@@ -78,24 +79,5 @@ takes = ["Archive 1"]
 searched = [
   "INBOX (uidvalidity 7): nothing",
   "Archive (uidvalidity 4): 1 taken, UIDs 1-1, 0 more matching",
-]
-cursor = { folders = { INBOX = { validity = "7", taken = 7 }, Archive = { validity = "4", taken = 1 } } }
-
-[[steps]]
-note = "The junk sweep takes the newest window of the junk folder and leaves the cursor as it was."
-ask = "junk"
-window = 2
-takes = ["Junk 2", "Junk 3"]
-searched = ["Junk (uidvalidity 5): 2 taken, UIDs 2-3, 1 more matching"]
-cursor = { folders = { INBOX = { validity = "7", taken = 7 }, Archive = { validity = "4", taken = 1 } } }
-
-[[steps]]
-note = "A search of older mail finds what an earlier pull took, and leaves the cursor as it was."
-ask = { older = ["invoice"] }
-window = 2
-takes = ["INBOX 5"]
-searched = [
-  "INBOX (uidvalidity 7): 1 taken, UIDs 5-5, 0 more matching",
-  "Archive (uidvalidity 4): nothing",
 ]
 cursor = { folders = { INBOX = { validity = "7", taken = 7 }, Archive = { validity = "4", taken = 1 } } }

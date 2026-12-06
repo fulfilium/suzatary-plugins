@@ -1,5 +1,5 @@
 # The IMAP mailbox bundle: the component a mail provider's bundle names, with the schema the
 # manifest requires of every bundle. A mailbox writes no items, so the schema is the smallest.
-name = "imap-mailbox"
+name = "imapmailbox"
 component = "imap-mailbox.wasm"
 schema = "imap-mailbox.schema"
