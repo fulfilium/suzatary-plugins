@@ -1,5 +1,6 @@
-# A grant Google refuses: after a first pull, the spam sweep answers 401 and the pull fails. Every
-# name here is made up.
+# A grant Google refuses: the token endpoint answers invalid_grant, the host cannot sign in, and
+# the first pull fails at its first request. Every name here is made up.
+fails = "reading the profile: could not sign in: invalid_grant"
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
 headers = ["Accept"]
@@ -64,35 +65,6 @@ PLUGIN_GMAIL_GOOGLE = "mail example-refresh-token"
 
 [[answers]]
 url = "https://oauth2.googleapis.com/token"
-status = 200
-body = '{"access_token":"example-access-token","token_type":"Bearer","expires_in":3600}'
+status = 400
+body = '{"error":"invalid_grant"}'
 
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
-status = 200
-body = '{"emailAddress":"ada@example.test","historyId":"100"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
-status = 200
-body = '{"messages":[{"id":"x0","threadId":"t0"}]}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/x0?format=raw"
-status = 200
-body = '{"id":"x0","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IEhlbGxvCgpCZWZvcmUgdGhlIGhpc3RvcnkuCg"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=100&historyTypes=messageAdded&maxResults=50"
-status = 200
-body = '{"historyId":"100"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&labelIds=SPAM&includeSpamTrash=true"
-status = 401
-body = '{"error":{"code":401}}'
-
-# The spam sweep is refused by Google, which ends the pull.
-[[steps]]
-ask = "junk"
-fails = "Google answered 401"

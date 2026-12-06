@@ -135,14 +135,11 @@ left. A message's `raw` is base64url in the answer's body. A tape holds invented
 |---|---|
 | `raw-message` | a first listing, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
 | `history-page` | a page of history with spam and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
-| `lapsed-grant` | Google's 401 for the spam sweep, which ends the pull |
-
-`tests/tapes/` holds what core's format cannot say, replayed by `tests/tapes.rs`: `history-window`
-(a page that adds more than a pull's window, which the tape cannot set), `backfill-pages` (a first
-listing that ends on a next page, which core's idempotent law refuses) and `lapsed-grant` (the host
-refusing the grant part-way through a run). It also holds what each pull took, said and returned,
-which core's tape does not check: `history-records`, `history-dropped` and `older-and-junk`.
+| `junk-refused` | Google's 401 for the spam sweep, which ends the pull |
+| `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the first pull |
+| `backfill-pages` | a first listing that ends on a next page, one message gone before it was read, and the next pull that ends it |
+| `history-window` | a page of three records of twenty messages: a pull takes whole records while they fit in its window of 50, and the next takes the rest |
 
 ## Develop
 
-`cargo test -p gmail`: the bundle's schema and the tapes under `tests/tapes/`. `nix flake check` runs `plugin check` over `tapes/`. `nix build .#gmail` builds the bundle.
+`cargo test -p gmail`: the bundle's schema. `nix flake check` runs `plugin check` over `tapes/`. `nix build .#gmail` builds the bundle.
