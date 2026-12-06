@@ -65,8 +65,8 @@ paths = ["/gmail/v1/users/me/"]
 kind = "auth-code"
 authorize = "https://accounts.google.com/o/oauth2/v2/auth"
 token = "https://oauth2.googleapis.com/token"
-client-id = "PLUGIN_GOOGLE_CLIENT_ID"
-client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
+client-id = "PLUGIN_GMAIL_CLIENT_ID"
+client-secret = "PLUGIN_GMAIL_CLIENT_SECRET"
 
 [plugins.grants.flow.extra]
 access_type = "offline"
