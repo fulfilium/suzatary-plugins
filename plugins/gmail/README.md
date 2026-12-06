@@ -57,6 +57,7 @@ paths = ["/gmail/v1/users/me/"]
 [[plugins.grants]]
 name = "PLUGIN_GMAIL_GOOGLE"
 purpose = ["read", "send"]
+parts = ["mail"]
 origin = "https://gmail.googleapis.com"
 paths = ["/gmail/v1/users/me/"]
 
@@ -69,7 +70,6 @@ client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
 
 [plugins.grants.flow.extra]
 access_type = "offline"
-include_granted_scopes = "true"
 prompt = "consent"
 
 [[plugins.grants.flow.parts]]
@@ -81,14 +81,37 @@ scopes = [
   "https://www.googleapis.com/auth/gmail.labels",
   "https://www.googleapis.com/auth/gmail.modify",
 ]
+
+# The part `google-calendar` names. The flow declares it here because a grant shared by two
+# bundles has one flow, the declarer's.
+[[plugins.grants.flow.parts]]
+name = "calendar"
+sentence = "its calendars (view and edit)"
+scopes = [
+  "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/calendar.events.owned",
+]
+
+[plugins.submission]
+kind = "raw-post"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+field = "raw"
+encoding = "base64url"
+grant = "PLUGIN_GMAIL_GOOGLE"
 ```
 
 The plugin reads with GET alone and pushes nothing back: `gmi sync` pushed changed notmuch tags
 to Gmail as labels, and this plugin does not.
 
-Sending is the host's: the account's submission is `raw-post` to
-`https://gmail.googleapis.com/gmail/v1/users/me/messages/send`, the message in the field `raw`,
-base64url, under this grant. The component has no code for it, so no tape does either.
+The grant is the one Google sign-in for the account: the `google-calendar` bundle names it (see its
+README) and takes the `calendar` part, so the account consents once. The host asks Google for a
+part's scopes only, on each refresh, and refuses a sign-in whose kept grant lacks a part a bundle
+names; signing in again mends that. `include_granted_scopes` is left out, because one sign-in asks
+for both parts' scopes together.
+
+Sending is the host's: the `[plugins.submission]` above posts the message to Gmail's `messages.send`,
+in the field `raw`, base64url, under this grant, which is declared in this table and is for `send`.
+The component has no code for it, so no tape does either.
 
 ## What contract 0.6 does not give it
 
@@ -99,10 +122,6 @@ base64url, under this grant. The component has no code for it, so no tape does e
   message again.
 - **The account's declared folders.** The plugin chooses `INBOX`, `Sent`, `Junk` and `All Mail`
   from the labels; the host refuses a pull that names a leaf the account does not declare.
-- **A grant shared by two bundles.** `google-calendar` declares the same grant with its own part,
-  so an account signs in once for each bundle.
-- **A submission in the deployment.** No key of `[[plugins]]` or `[setup]` declares `raw-post`
-  at 0.6; the table above does not either.
 
 ## Tapes
 
