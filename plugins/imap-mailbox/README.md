@@ -48,7 +48,7 @@ has returned nothing has no entry. See `src/cursor.rs`.
 The same component serves Microsoft 365 mail. There is no `plugins/microsoft/` directory: a bundle
 is a component, and a provider is a deployment's `[[plugins]]` table, as the other READMEs give it.
 This one is named `microsoft`, so its grants begin `PLUGIN_MICROSOFT_`. The client id is the
-deployment's own value, a public client with no secret.
+deployment's own public client id, written as a literal in each flow: a public client has no secret.
 
 ```toml
 [[plugins]]
@@ -66,7 +66,7 @@ server = "outlook.office365.com:993"
 [plugins.grants.flow]
 kind = "device-code"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
-client-id = "PLUGIN_MICROSOFT_CLIENT_ID"
+client-id = "<the app's client id>"
 scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 
 [[plugins.grants]]
@@ -77,7 +77,7 @@ server = "smtp.office365.com:587"
 [plugins.grants.flow]
 kind = "device-code"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
-client-id = "PLUGIN_MICROSOFT_CLIENT_ID"
+client-id = "<the app's client id>"
 scope = "https://outlook.office.com/SMTP.Send offline_access"
 
 [plugins.submission]
