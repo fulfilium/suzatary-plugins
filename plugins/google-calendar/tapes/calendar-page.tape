@@ -12,6 +12,7 @@ paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 [[grants]]
 name = "PLUGIN_GOOGLE_GOOGLE"
 purpose = ["read"]
+parts = ["calendar"]
 origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 
@@ -24,7 +25,6 @@ client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
 
 [grants.flow.extra]
 access_type = "offline"
-include_granted_scopes = "true"
 prompt = "consent"
 
 [[grants.flow.parts]]
