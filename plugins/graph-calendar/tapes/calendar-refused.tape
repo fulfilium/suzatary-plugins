@@ -1,0 +1,44 @@
+# A calendar Graph refuses (403) learns nothing, and the sync goes on to the next one. Every name
+# and address here is made up.
+at = "2026-11-30T09:00:00Z"
+origins = ["https://login.microsoftonline.com"]
+headers = ["Accept", "Prefer"]
+
+[[reach]]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[[grants]]
+name = "PLUGIN_MICROSOFT_CALENDAR"
+purpose = ["read"]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[grants.flow]
+kind = "device-code"
+token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+client-id = "example-client-id"
+scope = "https://graph.microsoft.com/Calendars.Read offline_access"
+
+[credentials]
+PLUGIN_MICROSOFT_CALENDAR = "example-refresh-token"
+
+[[answers]]
+url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+status = 200
+body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
+
+[[answers]]
+url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id&$top=100"
+status = 200
+body = '''{"value":[{"id":"AAMkAdaExample="},{"id":"AAMkBoExample="}]}'''
+
+[[answers]]
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees"
+status = 403
+body = '''{"error":{"code":"ErrorAccessDenied","message":"Access is denied."}}'''
+
+[[answers]]
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkBoExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D01%2D30T00%3A00%3A00Z&$top=250&$select=id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,originalStart,attendees"
+status = 200
+body = '''{"value":[{"id":"lunch1","iCalUId":"lunch@example.test","subject":"Lunch","isAllDay":false,"start":{"dateTime":"2026-12-04T12:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-04T13:00:00.0000000","timeZone":"UTC"}}]}'''
