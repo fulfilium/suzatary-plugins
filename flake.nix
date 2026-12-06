@@ -5,7 +5,7 @@
     # The host at the commit `wit/contract.lock` names: its `plugin-check`, and its pins of nixpkgs,
     # crane and the Rust toolchain, so a plugin builds with the toolchain core builds its own with.
     # Move this url and the lock together.
-    suzatary-core.url = "github:fulfilium/suzatary-core/1cce8ada53bb6e3e46a5b54f8be189a3eb59e82c";
+    suzatary-core.url = "github:fulfilium/suzatary-core/14100b3720a0acbcd7ae6b3dcb28151543407447";
     nixpkgs.follows = "suzatary-core/nixpkgs";
     flake-utils.follows = "suzatary-core/flake-utils";
     crane.follows = "suzatary-core/crane";
@@ -95,16 +95,6 @@
 
         plugin-check = suzatary-core.packages.${system}.plugin-check;
 
-        # The bundles core's plugin-check cannot admit at contract 0.6, with why: it loads `source`
-        # components only, and a tape declares origins and credentials, never a grant, a reach or
-        # a header. `cargo test -p <name>` replays their tapes until it hosts them.
-        unhosted = {
-          imap-mailbox = "a mailbox, which core's plugin-check does not host yet";
-          gmail = "a mailbox, which core's plugin-check does not host yet";
-          google-calendar = "a source that fetches through a grant, which a plugin-check tape cannot declare";
-        };
-        sources = lib.subtractLists (lib.attrNames unhosted) names;
-
         # `nix run .#check -- plugins/<name>`: core's admission laws over that bundle as this tree
         # builds it. It prints the admission record when every law holds.
         check = pkgs.writeShellApplication {
@@ -117,13 +107,7 @@
             name="$(basename "$1")"
             shift
             case "$name" in
-              ${lib.concatMapStrings (name: "${name}) bundle=${bundles.${name}}/${name} ;;\n") sources}
-              ${lib.concatStrings (lib.mapAttrsToList (name: why: ''
-                ${name})
-                  echo "check: $name is ${why}: cargo test -p $name replays its tapes" >&2
-                  exit 2
-                  ;;
-              '') unhosted)}
+              ${lib.concatMapStrings (name: "${name}) bundle=${bundles.${name}}/${name} ;;\n") names}
               *)
                 echo "check: plugins/ has no bundle $name" >&2
                 exit 2
@@ -174,7 +158,7 @@
             touch "$out"
             ${lib.concatMapStrings (name: ''
               ${lib.getExe plugin-check} ${bundles.${name}}/${name} >>"$out"
-            '') sources}
+            '') names}
           '';
           # The committed SHA256SUMS is the build's.
           sums = pkgs.runCommand "sums" { } ''
