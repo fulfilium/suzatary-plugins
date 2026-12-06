@@ -12,6 +12,7 @@ paths = ["/gmail/v1/users/me/"]
 [[grants]]
 name = "PLUGIN_GMAIL_GOOGLE"
 purpose = ["read"]
+parts = ["mail"]
 origin = "https://gmail.googleapis.com"
 paths = ["/gmail/v1/users/me/"]
 
@@ -24,7 +25,6 @@ client-secret = "PLUGIN_GMAIL_CLIENT_SECRET"
 
 [grants.flow.extra]
 access_type = "offline"
-include_granted_scopes = "true"
 prompt = "consent"
 
 [[grants.flow.parts]]

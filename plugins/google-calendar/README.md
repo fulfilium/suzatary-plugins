@@ -38,33 +38,19 @@ headers = ["Accept"]
 origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 
+# The grant `gmail` declares, named with its prefix and no flow: this bundle takes the flow and the
+# credential from that table and keeps its own purpose, part and places.
 [[plugins.grants]]
-name = "PLUGIN_GOOGLE_GOOGLE"
+name = "PLUGIN_GMAIL_GOOGLE"
 purpose = ["read"]
+parts = ["calendar"]
 origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
-
-[plugins.grants.flow]
-kind = "auth-code"
-authorize = "https://accounts.google.com/o/oauth2/v2/auth"
-token = "https://oauth2.googleapis.com/token"
-client-id = "PLUGIN_GOOGLE_CLIENT_ID"
-client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
-
-[plugins.grants.flow.extra]
-access_type = "offline"
-include_granted_scopes = "true"
-prompt = "consent"
-
-[[plugins.grants.flow.parts]]
-name = "calendar"
-sentence = "its calendars (view and edit)"
-# Every calendar read; events written only into a calendar the account owns.
-scopes = [
-  "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/calendar.events.owned",
-]
 ```
+
+The deployment's `gmail` table declares the flow, with a `mail` and a `calendar` part (see its README),
+so the account signs in once for both. The host asks for this part's scopes only, and refuses a
+sign-in whose kept grant lacks it; signing in again mends that.
 
 The prefix `/calendar/v3/calendars/` covers every calendar's events, and also its ACL and settings
 reads, which the manifest cannot narrow in the middle of a path; the scopes bound what Google
@@ -72,8 +58,6 @@ answers.
 
 ## What contract 0.6 does not give it
 
-- **A grant shared by two bundles.** `gmail` declares the same grant with its own part, so an
-  account signs in once for each bundle.
 - **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot
   offer this bundle's grant; the table above is what a deployment writes by hand.
 
