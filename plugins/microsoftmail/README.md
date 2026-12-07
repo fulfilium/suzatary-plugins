@@ -1,8 +1,8 @@
-# microsoft-mail
+# microsoftmail
 
 The Microsoft 365 mail bundle. It runs the `imap-mailbox` component (the same bytes, listed under
-`microsoft-mail/` in `SHA256SUMS`) and has no crate of its own: the flake builds it from the bundle its
-manifest's `component` names. A deployment names it as `from = "plugins:<commit>#microsoft-mail"`, and
+`microsoftmail/` in `SHA256SUMS`) and has no crate of its own: the flake builds it from the bundle its
+manifest's `component` names. A deployment names it as `from = "plugins:<commit>#microsoftmail"`, and
 the core reads the account as Microsoft's from that bundle name.
 
 `plugins/graph-calendar` (manifest name `microsoft`) is a separate source for the same account's calendars and is not part of
@@ -11,21 +11,21 @@ this bundle.
 ## A Microsoft 365 account
 
 A deployment's `[[plugins]]` table gives one server, the IMAP and SMTP device-code grants and the
-SMTP submission. The table's name is its namespace, so a table named `microsoft-mail` has grants that
-begin `PLUGIN_MICROSOFT_MAIL_`, and a second account is a table named `microsoft-mail2`, with grants
-`PLUGIN_MICROSOFT_MAIL2_…`. The client id is the deployment's own public client id, written as a literal
+SMTP submission. The table's name is its namespace, so a table named `microsoftmail` has grants that
+begin `PLUGIN_MICROSOFTMAIL_`, and a second account is a table named `microsoftmail2`, with grants
+`PLUGIN_MICROSOFTMAIL2_…`. The client id is the deployment's own public client id, written as a literal
 in each flow: a public client has no secret.
 
 ```toml
 [[plugins]]
-name = "microsoft-mail"
-from = "plugins:<commit>#microsoft-mail"
+name = "microsoftmail"
+from = "plugins:<commit>#microsoftmail"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 servers = ["outlook.office365.com:993"]
 
 [[plugins.grants]]
-name = "PLUGIN_MICROSOFT_MAIL_IMAP"
+name = "PLUGIN_MICROSOFTMAIL_IMAP"
 purpose = ["read"]
 server = "outlook.office365.com:993"
 
@@ -37,7 +37,7 @@ client-id = "<the app's client id>"
 scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 
 [[plugins.grants]]
-name = "PLUGIN_MICROSOFT_MAIL_SMTP"
+name = "PLUGIN_MICROSOFTMAIL_SMTP"
 purpose = ["send"]
 server = "smtp.office365.com:587"
 
@@ -52,7 +52,7 @@ scope = "https://outlook.office.com/SMTP.Send offline_access"
 kind = "smtp"
 endpoint = "smtp.office365.com:587"
 security = "starttls"
-grant = "PLUGIN_MICROSOFT_MAIL_SMTP"
+grant = "PLUGIN_MICROSOFTMAIL_SMTP"
 ```
 
 Microsoft's device code gives a token for one resource, and the IMAP and SMTP scopes name two,
@@ -78,5 +78,5 @@ names and `example.test` addresses only.
 
 ## Develop
 
-`nix build .#microsoft-mail` builds the bundle, and `nix run .#check -- plugins/microsoft-mail` runs core's
+`nix build .#microsoftmail` builds the bundle, and `nix run .#check -- plugins/microsoftmail` runs core's
 `plugin-check` over it.

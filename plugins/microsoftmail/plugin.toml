@@ -1,0 +1,21 @@
+# The Microsoft 365 mail bundle, which runs the imap-mailbox component. It has no crate of its
+# own; the flake builds it from the bundle its `component` names. The account's server, grants and
+# submission are written into its table by Settings, from the `[setup]` below.
+name = "microsoftmail"
+component = "imap-mailbox.wasm"
+schema = "imap-mailbox.schema"
+
+[setup]
+group = "mail"
+title = "a Microsoft 365 account"
+servers = ["outlook.office365.com:993"]
+params = [
+  { name = "address", kind = "address" },
+  { name = "authority", kind = "choice", options = ["organizations", "consumers"] },
+]
+steps = [
+  { choice = "authority", label = "its kind", text = "Organizations for a work or school account, consumers for a personal one." },
+  { consent = "PLUGIN_MICROSOFTMAIL_IMAP", label = "read its mail", text = "Sign in to let Suzatary read the mailbox.", purpose = ["read"], server = "outlook.office365.com:993", flow = { kind = "device-code", client-id = "3514cf2c-e7a3-45a2-80d4-6a3c3498eca0", scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access", token = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/token", device = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/devicecode" } },
+  { consent = "PLUGIN_MICROSOFTMAIL_SMTP", label = "send mail", text = "Sign in again to let Suzatary send mail.", purpose = ["send"], server = "smtp.office365.com:587", flow = { kind = "device-code", client-id = "3514cf2c-e7a3-45a2-80d4-6a3c3498eca0", scope = "https://outlook.office.com/SMTP.Send offline_access", token = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/token", device = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/devicecode" } },
+]
+submission = { kind = "smtp", endpoint = "smtp.office365.com:587", security = "starttls", grant = "PLUGIN_MICROSOFTMAIL_SMTP" }
