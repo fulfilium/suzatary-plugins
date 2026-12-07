@@ -58,7 +58,7 @@
         # One bundle: the crate `name` built as a component, beside its manifest, schema and tapes,
         # in `$out/<name>/`. Its bytes are the same on every system. The vendored sources' store
         # path is spelt `/vendor`, and `rustc-same-host` fixes the crate hashes.
-        bundle = name:
+        built = name:
           let
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
             inherit (manifest name) component schema;
@@ -85,7 +85,24 @@
               cp -r plugins/${name}/tapes "$out/${name}/tapes"
             '';
           });
-        bundles = lib.genAttrs names bundle;
+
+        # A bundle with no crate of its own runs another bundle's component: the one its manifest's
+        # `component` names. It has that bundle's bytes, its own manifest and its own tapes.
+        hasCrate = name: builtins.pathExists ./plugins/${name}/Cargo.toml;
+        shares = name:
+          let
+            inherit (manifest name) component schema;
+            fromName = lib.removeSuffix ".wasm" component;
+            from = bundles.${fromName};
+          in
+          pkgs.runCommand name { } ''
+            mkdir -p "$out/${name}"
+            cp ${./plugins/${name}/plugin.toml} "$out/${name}/plugin.toml"
+            cp ${from}/${fromName}/${component} "$out/${name}/${component}"
+            cp ${from}/${fromName}/${schema} "$out/${name}/${schema}"
+            cp -r ${./plugins/${name}/tapes} "$out/${name}/tapes"
+          '';
+        bundles = lib.genAttrs names (name: if hasCrate name then built name else shares name);
 
         # Every bundle in one tree, one directory each, as a deployment fetches them.
         plugins = pkgs.symlinkJoin {
