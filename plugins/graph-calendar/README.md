@@ -63,6 +63,7 @@ paths = ["/v1.0/me/"]
 
 [plugins.grants.flow]
 kind = "device-code"
+device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 client-id = "<the app's client id>"
 scope = "https://graph.microsoft.com/Calendars.Read offline_access"

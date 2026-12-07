@@ -65,6 +65,7 @@ server = "outlook.office365.com:993"
 
 [plugins.grants.flow]
 kind = "device-code"
+device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 client-id = "<the app's client id>"
 scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
@@ -76,6 +77,7 @@ server = "smtp.office365.com:587"
 
 [plugins.grants.flow]
 kind = "device-code"
+device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 client-id = "<the app's client id>"
 scope = "https://outlook.office.com/SMTP.Send offline_access"

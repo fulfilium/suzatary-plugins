@@ -12,6 +12,7 @@ server = "outlook.office365.com:993"
 
 [grants.flow]
 kind = "device-code"
+device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 client-id = "example-client-id"
 scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
