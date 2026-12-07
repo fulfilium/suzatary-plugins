@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
+# A bundle with no crate runs another bundle's component, and the flake builds it from that one.
 members = ["plugins/*"]
+exclude = ["plugins/microsoftmail"]
 
 [workspace.package]
 edition = "2024"

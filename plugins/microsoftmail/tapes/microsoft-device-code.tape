@@ -6,7 +6,7 @@ servers = ["outlook.office365.com:993"]
 origins = ["https://login.microsoftonline.com"]
 
 [[grants]]
-name = "PLUGIN_IMAPMAILBOX_IMAP"
+name = "PLUGIN_MICROSOFTMAIL_IMAP"
 purpose = ["read"]
 server = "outlook.office365.com:993"
 
@@ -18,7 +18,7 @@ client-id = "example-client-id"
 scope = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 
 [credentials]
-PLUGIN_IMAPMAILBOX_IMAP = "example-refresh-token"
+PLUGIN_MICROSOFTMAIL_IMAP = "example-refresh-token"
 
 [[answers]]
 url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
