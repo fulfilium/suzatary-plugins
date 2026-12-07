@@ -52,7 +52,7 @@ status = 200
 body = '{"items":[{"id":"ada@example.test","summary":"Ada"}]}'
 
 [[answers]]
-url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
+url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
 status = 200
 body = '''{"items":[
     {"id":"choir_20261202T180000Z","iCalUID":"choir@example.test","status":"confirmed","summary":"Choir practice","location":"Village hall",
@@ -64,7 +64,7 @@ body = '''{"items":[
   "nextPageToken":"p2"}'''
 
 [[answers]]
-url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z&pageToken=p2"
+url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z&pageToken=p2"
 status = 200
 body = '''{"items":[
     {"id":"birthday1","iCalUID":"birthday@example.test","summary":"Ada's birthday","start":{"date":"2026-12-12"},"end":{"date":"2026-12-13"}},

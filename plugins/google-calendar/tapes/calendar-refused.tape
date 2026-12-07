@@ -51,11 +51,11 @@ status = 200
 body = '{"items":[{"id":"ada@example.test","summary":"Ada"},{"id":"bo@example.test","summary":"Bo"}]}'
 
 [[answers]]
-url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
+url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
 status = 401
 body = '{"error":{"code":401}}'
 
 [[answers]]
-url = "https://www.googleapis.com/calendar/v3/calendars/bo%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
+url = "https://www.googleapis.com/calendar/v3/calendars/bo%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D01%2D30T00%3A00%3A00Z"
 status = 200
 body = '{"items":[{"id":"lunch1","iCalUID":"lunch@example.test","summary":"Lunch","start":{"dateTime":"2026-12-04T12:00:00Z"},"end":{"dateTime":"2026-12-04T13:00:00Z"}}]}'
