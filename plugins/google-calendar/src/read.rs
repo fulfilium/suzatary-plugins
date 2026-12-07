@@ -78,8 +78,9 @@ pub fn occurrences(
         utf8_percent_encode(&format!("{}", at.format(INSTANT)), NON_ALPHANUMERIC).to_string()
     };
     let base = format!(
-        "/calendar/v3/calendars/{}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin={}&timeMax={}",
+        "/calendar/v3/calendars/{}/events?singleEvents=true&orderBy=startTime&maxResults=250&fields={}&timeMin={}&timeMax={}",
         utf8_percent_encode(id, NON_ALPHANUMERIC),
+        utf8_percent_encode(EVENT_FIELDS, NON_ALPHANUMERIC),
         span(window.0),
         span(window.1),
     );
@@ -117,6 +118,11 @@ fn json<T: serde::de::DeserializeOwned>((status, body): (u16, Vec<u8>)) -> Resul
     }
     serde_json::from_slice(&body).map_err(|why| format!("not the answer expected: {why}"))
 }
+
+/// The fields of an events page that [`Event`] and `Events` decode, in Google's `fields` syntax.
+/// Without it Google sends every field of every event, and a page of events with large bodies
+/// exceeds the host's cap on an answer.
+const EVENT_FIELDS: &str = "items(id,iCalUID,status,summary,location,start(date,dateTime),end(date,dateTime),originalStartTime(date,dateTime),attendees(displayName)),nextPageToken";
 
 /// One event as Google spells it.
 #[derive(Debug, Deserialize)]
