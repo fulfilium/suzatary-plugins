@@ -1,0 +1,5 @@
+# The Microsoft bundle: Microsoft 365 mail, which runs the imap-mailbox component. It has no
+# crate of its own; the flake builds it from the bundle its `component` names.
+name = "microsoft"
+component = "imap-mailbox.wasm"
+schema = "imap-mailbox.schema"
