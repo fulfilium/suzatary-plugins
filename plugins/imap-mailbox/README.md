@@ -3,7 +3,7 @@
 A `mailbox` component (contract 0.6) that pulls an IMAP account through the host's read-only
 session, folder by folder, and returns the bytes the server sent. The host signs in, sends every
 command and lands every message. A provider's bundle names this component and gives the
-server's address and the account that signs in; `plugins/microsoft` is the Microsoft 365 one.
+server's address and the account that signs in; `plugins/microsoft-mail` is the Microsoft 365 one.
 
 ## The pull
 

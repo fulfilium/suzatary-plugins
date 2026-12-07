@@ -20,7 +20,7 @@ bundles of the mail providers. `plugins/gmail` and `plugins/google-calendar` rea
 over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
 (reach, headers, grant) a deployment writes for it. `plugins/graph-calendar` reads a Microsoft
 account's calendars over Microsoft Graph the same way, through a device-code grant.
-`plugins/microsoft` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
+`plugins/microsoft-mail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
 
 ## Write a plugin
@@ -29,7 +29,7 @@ no crate of its own.
 2. Copy a bundle under `plugins/` to `plugins/<name>/`, and name its crate and its library
    `<name>`. A bundle holds a manifest, a schema, a pure `sync.rs` with native tests, the guest
    glue in `lib.rs`, and at least one tape. Every directory under `plugins/` is a package of the
-   flake, and a member of the workspace unless it has no `Cargo.toml` (`plugins/microsoft`).
+   flake, and a member of the workspace unless it has no `Cargo.toml` (`plugins/microsoft-mail`).
 3. Write the pure step from (cursor, answers) to (items, cursor), as `plugins/ics/src/sync.rs`
    does. Test it with `cargo test`.
 4. Build the bundle with `nix build .#<name>`.
