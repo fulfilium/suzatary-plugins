@@ -65,8 +65,8 @@ read grant; the host sends mail under the other, and the component has no code f
 The manifest's `[setup]` lets Settings offer the account: its address, the `authority` choice
 (`organizations` for work and school accounts, `consumers` for personal ones, filled into each
 grant's `token` and `device` URLs as `{authority}`), and one consent each for the IMAP and SMTP
-grants, with the server and the SMTP submission. The `client-id` in the setup is a placeholder: set
-it to the deployment's own public client id. The Graph calendar's consent is not here, because
+grants, with the server and the SMTP submission. Both consents sign in with the public client id the
+core's own mail sign-in uses, so grants carried over from the core refresh under it. The Graph calendar's consent is not here, because
 this bundle runs only the mail component.
 
 ## Tapes
