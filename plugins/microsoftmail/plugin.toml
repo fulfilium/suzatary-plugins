@@ -8,7 +8,7 @@ schema = "imap-mailbox.schema"
 [setup]
 group = "mail"
 title = "a Microsoft 365 account"
-servers = ["outlook.office365.com:993"]
+servers = ["outlook.office365.com:993", "smtp.office365.com:587"]
 params = [
   { name = "address", kind = "address" },
   { name = "authority", kind = "choice", options = ["organizations", "consumers"] },

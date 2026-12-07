@@ -22,7 +22,7 @@ name = "microsoftmail"
 from = "plugins:<commit>#microsoftmail"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
-servers = ["outlook.office365.com:993"]
+servers = ["outlook.office365.com:993", "smtp.office365.com:587"]
 
 [[plugins.grants]]
 name = "PLUGIN_MICROSOFTMAIL_IMAP"
