@@ -43,7 +43,7 @@ the deployment's `[[plugins]]` table:
 ```toml
 [[plugins]]
 name = "gmail"
-from = "plugins:<commit>"
+from = "plugins:<commit>#gmail"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 headers = ["Accept"]
@@ -82,7 +82,7 @@ scopes = [
   "https://www.googleapis.com/auth/gmail.modify",
 ]
 
-# The part `google-calendar` names. The flow declares it here because a grant shared by two
+# The part `googlecalendar` names. The flow declares it here because a grant shared by two
 # bundles has one flow, the declarer's.
 [[plugins.grants.flow.parts]]
 name = "calendar"
@@ -103,7 +103,7 @@ grant = "PLUGIN_GMAIL_GOOGLE"
 The plugin reads with GET alone and pushes nothing back: `gmi sync` pushed changed notmuch tags
 to Gmail as labels, and this plugin does not.
 
-The grant is the one Google sign-in for the account: the `google-calendar` bundle names it (see its
+The grant is the one Google sign-in for the account: the `googlecalendar` bundle names it (see its
 README) and takes the `calendar` part, so the account consents once. The host asks Google for a
 part's scopes only, on each refresh, and refuses a sign-in whose kept grant lacks a part a bundle
 names; signing in again mends that. `include_granted_scopes` is left out, because one sign-in asks

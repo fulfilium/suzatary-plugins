@@ -3,5 +3,5 @@
 # item. Its reach, headers and grant are declared by the deployment's `[[plugins]]` table, which
 # README.md gives.
 name = "microsoft"
-component = "graph-calendar.wasm"
-schema = "graph-calendar.schema"
+component = "graphcalendar.wasm"
+schema = "graphcalendar.schema"

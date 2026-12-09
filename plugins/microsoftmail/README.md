@@ -5,7 +5,7 @@ The Microsoft 365 mail bundle. It runs the `imap-mailbox` component (the same by
 manifest's `component` names. A deployment names it as `from = "plugins:<commit>#microsoftmail"`, and
 the core reads the account as Microsoft's from that bundle name.
 
-`plugins/graph-calendar` (manifest name `microsoft`) is a separate source for the same account's calendars and is not part of
+`plugins/graphcalendar` (manifest name `microsoft`) is a separate source for the same account's calendars and is not part of
 this bundle.
 
 ## A Microsoft 365 account

@@ -3,5 +3,5 @@
 # Its reach, headers and grant are declared by the deployment's `[[plugins]]` table, which
 # README.md gives.
 name = "google"
-component = "google-calendar.wasm"
-schema = "google-calendar.schema"
+component = "googlecalendar.wasm"
+schema = "googlecalendar.schema"

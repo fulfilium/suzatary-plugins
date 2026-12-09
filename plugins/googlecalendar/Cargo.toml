@@ -1,5 +1,5 @@
 [package]
-name = "google-calendar"
+name = "googlecalendar"
 description = "Suzatary's Google Calendar plugin: a source component that reads an account's calendars over Google's REST API and emits one item per event occurrence"
 version = "0.1.0"
 edition.workspace = true
@@ -10,7 +10,7 @@ publish = false
 # A plain library here, so the workspace's native build tests and lints the reading like any
 # other crate. The component is this library built as a `cdylib` for wasm32-wasip2.
 [lib]
-name = "google_calendar"
+name = "googlecalendar"
 path = "src/lib.rs"
 
 [dependencies]
