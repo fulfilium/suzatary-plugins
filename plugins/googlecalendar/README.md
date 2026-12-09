@@ -1,8 +1,8 @@
-# google-calendar
+# googlecalendar
 
 A `source` component (contract 0.6) that reads each calendar of a Google account over Google's
 REST API and emits one event of the calendar's reading schema (`wit/schemas/calendar.schema`,
-which `google-calendar.schema` links to) per occurrence in a window around today. The host signs
+which `googlecalendar.schema` links to) per occurrence in a window around today. The host signs
 in with the deployment's `google` grant and attaches the token to each request, so the component
 names the grant and never holds a token.
 
@@ -27,7 +27,7 @@ after its start, is left out and said. An attendee is named by Google's `display
 ```toml
 [[plugins]]
 name = "google"
-from = "plugins:<commit>"
+from = "plugins:<commit>#googlecalendar"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 headers = ["Accept"]
@@ -76,4 +76,4 @@ Google's answer to each URL. A tape holds invented names and `example.test` addr
 
 ## Develop
 
-The bundle has no test of its own: `nix flake check` runs `plugin check` over `tapes/`. `nix build .#google-calendar` builds the bundle.
+The bundle has no test of its own: `nix flake check` runs `plugin check` over `tapes/`. `nix build .#googlecalendar` builds the bundle.

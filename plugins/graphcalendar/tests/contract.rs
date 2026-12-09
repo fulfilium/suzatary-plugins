@@ -1,14 +1,14 @@
 //! The contract as `wit/` vendors it: what an item must be for the host to admit it. The events
 //! come from one answer of each shape Graph gives, read as the component reads it.
 
-use graph_calendar::read::occurrences;
+use graphcalendar::read::occurrences;
 use ics::item::{self, SCHEMA};
 use prodrome_data::event::{canonical, parse_event};
 use prodrome_data::schema::Schema as _;
 use prodrome_declared::{Declaration, Declared};
 
-/// The calendar's reading schema, which `graph-calendar.schema` links to.
-const CALENDAR: &str = include_str!("../graph-calendar.schema");
+/// The calendar's reading schema, which `graphcalendar.schema` links to.
+const CALENDAR: &str = include_str!("../graphcalendar.schema");
 
 /// A timed event of a series, an all-day one and a cancelled one, as Graph answers them.
 const EVENTS: &str = r#"{"value":[

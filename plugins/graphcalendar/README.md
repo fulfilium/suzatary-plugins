@@ -1,8 +1,8 @@
-# graph-calendar
+# graphcalendar
 
 A `source` component (contract 0.6) that reads each calendar of a Microsoft account over
 Microsoft Graph and emits one event of the calendar's reading schema
-(`wit/schemas/calendar.schema`, which `graph-calendar.schema` links to) per occurrence in a window
+(`wit/schemas/calendar.schema`, which `graphcalendar.schema` links to) per occurrence in a window
 around today. The host signs in with the deployment's `microsoft` calendar grant and attaches the
 token to each request, so the component names the grant and never holds a token. It reads only: it
 writes no event.
@@ -43,7 +43,7 @@ client has no secret. An item's actor comes from the grant's prefix, so this tab
 ```toml
 [[plugins]]
 name = "microsoft"
-from = "plugins:<commit>"
+from = "plugins:<commit>#graphcalendar"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 headers = ["Accept", "Prefer"]
@@ -93,5 +93,5 @@ Graph's answer to each URL. A tape holds invented names and `example.test` addre
 
 ## Develop
 
-`cargo test -p graph-calendar`: the contract test. `nix flake check` runs `plugin check` over
-`tapes/`. `nix build .#graph-calendar` builds the bundle.
+`cargo test -p graphcalendar`: the contract test. `nix flake check` runs `plugin check` over
+`tapes/`. `nix build .#graphcalendar` builds the bundle.

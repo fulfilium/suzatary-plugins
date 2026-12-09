@@ -315,7 +315,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "google-calendar"
+name = "googlecalendar"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -328,7 +328,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "graph-calendar"
+name = "graphcalendar"
 version = "0.1.0"
 dependencies = [
  "chrono",

@@ -16,9 +16,9 @@ publication of their builds.
 
 `plugins/ics` is the calendar: it reads secret iCal links and emits one item per occurrence.
 `plugins/imap-mailbox` is the mail component: it pulls an IMAP account folder by folder, for the
-bundles of the mail providers. `plugins/gmail` and `plugins/google-calendar` read a Google account
+bundles of the mail providers. `plugins/gmail` and `plugins/googlecalendar` read a Google account
 over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
-(reach, headers, grant) a deployment writes for it. `plugins/graph-calendar` reads a Microsoft
+(reach, headers, grant) a deployment writes for it. `plugins/graphcalendar` reads a Microsoft
 account's calendars over Microsoft Graph the same way, through a device-code grant.
 `plugins/microsoftmail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
