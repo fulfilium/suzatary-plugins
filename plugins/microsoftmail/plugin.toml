@@ -19,3 +19,7 @@ steps = [
   { consent = "PLUGIN_MICROSOFTMAIL_SMTP", label = "send mail", text = "Sign in again to let Suzatary send mail.", purpose = ["send"], server = "smtp.office365.com:587", flow = { kind = "device-code", client-id = "3514cf2c-e7a3-45a2-80d4-6a3c3498eca0", scope = "https://outlook.office.com/SMTP.Send offline_access", token = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/token", device = "https://login.microsoftonline.com/{authority}/oauth2/v2.0/devicecode" } },
 ]
 submission = { kind = "smtp", endpoint = "smtp.office365.com:587", security = "starttls", grant = "PLUGIN_MICROSOFTMAIL_SMTP" }
+
+[setup.kept]
+organizations = [{ leaf = "Sent", folder = "Sent Items" }]
+consumers = ["Sent"]
