@@ -170,16 +170,16 @@
       },
       "locked": {
         "lastModified": 1796645906,
-        "narHash": "sha256-bjF/JYkyM94BuBtb5iAmpMzdMP41i7J7hWlL19rC3oc=",
+        "narHash": "sha256-tqcE4YhQXK2GJ7qPVhzQ0xsCsZyCPpH824efLVQMu6Q=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "83e0cd54f8e665a6bb4c666be9317c154ba6832b",
+        "rev": "b49481a72a36615b7b23679466703a1e4e68dd08",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "83e0cd54f8e665a6bb4c666be9317c154ba6832b",
+        "rev": "b49481a72a36615b7b23679466703a1e4e68dd08",
         "type": "github"
       }
     },
