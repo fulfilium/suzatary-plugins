@@ -35,7 +35,7 @@ fn the_event_is_one_the_host_admits() {
         assert!(schema.register(name).is_some(), "no register {name}");
     }
     let now = NaiveDateTime::parse_from_str("2026-12-01 09:00", "%Y-%m-%d %H:%M").expect("a time");
-    let credentials = ["PLUGIN_WEATHER_Ada_Town".to_owned()];
+    let credentials = ["PLUGIN_WEATHER_ADA_TOWN".to_owned()];
     let bytes = sync(&credentials, now, &mut |_| {
         Ok((200, FEED.as_bytes().to_vec()))
     })

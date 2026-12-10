@@ -18,13 +18,12 @@ with a 2xx status, or the answer is not a forecast: no first day, or a missing o
 ## What the city is
 
 Contract 0.6 hands a plugin no settings, only the names of its credentials. So the city is the
-label of the one credential, `PLUGIN_WEATHER_<city>`, with `_` for each space, and the credential's
-value is the address `https://wttr.in/<city>?format=j1`, with `%20` for each space. Spell the label
-as the instance's city: core reads the store by that exact text. The actor of every event is
-`weather`.
-
-The manifest has no `[setup]`: the host's overview has no group for a forecast, so Settings does
-not offer this bundle, and a deployment writes its credential by hand.
+label of the one credential, `PLUGIN_WEATHER_<LABEL>`, and the credential's value is the address
+`https://wttr.in/<city>?format=j1`, with `%20` for each space. The host keeps a label in upper
+case with `_` for each space, so the plugin spells the city by capitalising each word: `ADA_TOWN`
+is `Ada Town`. Core reads the store by the exact text of the instance's city, so a city that is not
+spelt in capitalised words (`Newcastle upon Tyne`) is not found; a setting the host passed to a
+plugin would remove this. The actor of every event is `weather`.
 
 ## Tapes
 

@@ -5,7 +5,7 @@ at = "2026-12-01T09:00:00Z"
 origins = ["https://wttr.in"]
 
 [credentials]
-PLUGIN_WEATHER_Ada_Town = "https://wttr.in/Ada%20Town?format=j1"
+PLUGIN_WEATHER_ADA_TOWN = "https://wttr.in/Ada%20Town?format=j1"
 
 [[answers]]
 url = "https://wttr.in/Ada%20Town?format=j1"

@@ -15,14 +15,25 @@ const PREFIX: &str = "PLUGIN_WEATHER_";
 /// What one request came back as: a status and a body, or the host's refusal.
 pub type Fetched = Result<(u16, Vec<u8>), String>;
 
-/// The city a credential names, a space spelt `_`: the place of the key the forecast is stored
-/// under.
+/// The city a credential names: the words of its label, each capitalised, so `ADA_TOWN` is
+/// `Ada Town`. The host stores a label in upper case with `_` for spaces, so this is the nearest
+/// spelling of the place that the key can be made from.
 ///
 /// # Errors
 /// The name is not `PLUGIN_WEATHER_` and a city.
 pub fn place(credential: &str) -> Result<String, String> {
+    let words = |city: &str| {
+        let capitalised = city.split('_').map(|word| {
+            let mut letters = word.chars();
+            let first = letters.next().into_iter().flat_map(char::to_uppercase);
+            first
+                .chain(letters.flat_map(char::to_lowercase))
+                .collect::<String>()
+        });
+        capitalised.collect::<Vec<_>>().join(" ")
+    };
     match credential.strip_prefix(PREFIX) {
-        Some(city) if !city.is_empty() => Ok(city.replace('_', " ")),
+        Some(city) if !city.is_empty() => Ok(words(city)),
         _ => Err(format!("{credential} does not name a city")),
     }
 }

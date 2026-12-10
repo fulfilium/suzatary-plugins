@@ -3,3 +3,12 @@ name = "weather"
 component = "weather.wasm"
 schema = "weather.schema"
 
+# What Settings offers it by: one forecast per label, the city's name, set in its card's field.
+[setup]
+group = "plugins"
+title = "a city's forecast, from wttr.in"
+origins = ["https://wttr.in"]
+params = [{ name = "label", kind = "label" }]
+steps = [
+  { secret = "PLUGIN_WEATHER_{label}", purpose = ["read"], label = "the forecast of {label}", text = "Write the address https://wttr.in/ followed by the city's name, with %20 for each space, then ?format=j1. The label is the city's name." },
+]
