@@ -95,6 +95,10 @@ fn google() -> Checks {
                 "20261116T140000Z",
                 "20261123T140000Z",
                 "20261130T140000Z",
+                "20261207T140000Z",
+                "20261214T140000Z",
+                "20261221T140000Z",
+                "20261228T140000Z",
             ],
         ),
         same(
@@ -135,7 +139,7 @@ fn microsoft() -> Checks {
     );
     let holiday = of(&items, "040000008200E00074C5B7101A82E00800000000B1");
     vec![
-        same(lab.len(), 2),
+        same(lab.len(), 3),
         same(
             &lab[0].when,
             When::Timed {
@@ -198,7 +202,7 @@ fn new_week() -> Checks {
             .iter()
             .map(|item| item.occurrence.as_str())
             .collect::<Vec<_>>(),
-        ["20261207T140000Z"],
+        ["20270104T140000Z"],
     )]
 }
 

@@ -1,5 +1,5 @@
 # Two invented calendars, recorded by hand: every name, place and address here is made up.
-# Replayed at `at`, so the plugin's window of 7 days back and 60 ahead always holds them.
+# Replayed at `at`, so the plugin's window of 8 days back and 91 ahead always holds them.
 at = "2026-11-30T09:00:00Z"
 origins = ["https://calendar.example.test"]
 
