@@ -16,8 +16,11 @@ once, as cancelled, each one that left the calendar while still in the window) i
 `ics::sync::sync_with`, the same code that reads a secret iCal link. A calendar Google refuses is
 left as the cursor had it, and the sync goes on; a calendar list it refuses ends the sync.
 
-An item's calendar is `PLUGIN_GOOGLE_<calendar id>`, so its actor is `google`: a deployment names
-this plugin `google`. Its uid is the event's `iCalUID`, and its occurrence the original start of
+The component takes its namespace from `table`, the name of the table the deployment runs it as:
+an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<calendar id>`, the table
+upper-cased, which is the only calendar name the host admits. The tables below are named `google`,
+so the calendars are `PLUGIN_GOOGLE_<calendar id>`; a table named `google2` reads a second account
+as `PLUGIN_GOOGLE2_<calendar id>`. An item's uid is the event's `iCalUID`, and its occurrence the original start of
 the instance, spelt as the iCal reader spells it. An event with no start, or an end that is not
 after its start, is left out and said. An attendee is named by Google's `displayName`, and
 `ics::item::names` counts the others, so no item names an address.
