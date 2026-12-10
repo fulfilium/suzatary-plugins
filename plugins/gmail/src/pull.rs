@@ -367,13 +367,12 @@ struct Found {
     stubs: Vec<Labelled>,
     /// The cursor once every stub is read.
     after: Cursor,
-    /// `(n, cursor)`: once the first `n` stubs are read, the cursor may be `cursor`. A pull that
-    /// stops early takes the last of these it has reached, and else keeps the cursor it was given.
+    /// `(n, cursor)`: once the first `n` stubs are read, the cursor may be `cursor`.
     steps: Vec<(usize, Cursor)>,
 }
 
 impl Found {
-    /// A listing: the cursor moves only when the whole page is read.
+    /// A page whose cursor moves only when every stub is read.
     fn page(stubs: Vec<Labelled>, after: Cursor) -> Self {
         Self {
             stubs,
@@ -382,6 +381,8 @@ impl Found {
         }
     }
 
+    /// The cursor once the first `read` stubs are read: `after` when that is all of them, else
+    /// the last step reached, and else the cursor the pull was given.
     fn cursor_after(self, read: usize, given: Cursor) -> Cursor {
         if read == self.stubs.len() {
             return self.after;
@@ -481,11 +482,16 @@ fn locate(
     Ok(match (ask, held) {
         (Ask::Routine(day), Cursor::Fresh) => {
             let history = history_now(get)?;
-            backfill(get, *day, history, None, window)?
+            backfill(get, *day, history, None, 0, window)?
         }
-        (Ask::Routine(day), Cursor::Backfill { history, page }) => {
-            backfill(get, *day, history, Some(&page), window)?
-        }
+        (
+            Ask::Routine(day),
+            Cursor::Backfill {
+                history,
+                page,
+                read,
+            },
+        ) => backfill(get, *day, history, page.as_deref(), read, window)?,
         (Ask::Routine(_), Cursor::Caught { history }) => follow(get, history, window, searched)?,
         (Ask::Older(terms), held) => {
             let q: Vec<String> = terms.iter().map(Term::text).collect();
@@ -499,22 +505,43 @@ fn locate(
     })
 }
 
-/// One page of the first listing, and the cursor after it: on the next page, or caught up with
-/// `history` when none is left.
+/// One page of the first listing without its first `read` ids, which an earlier pull read. The
+/// cursor stays on this page, after as many ids as are read, until all are; then it is on the next
+/// page, or caught up with `history` when none is left.
 fn backfill(
     get: &mut dyn FnMut(&str) -> Fetched,
     day: Day,
     history: HistoryId,
     page: Option<&str>,
+    read: usize,
     window: NonZeroUsize,
 ) -> Result<Found, Halt> {
     let scope = format!("q={}", encoded(&Term::Since(day).text()));
-    let (stubs, next) = list(get, &scope, page, window)?;
+    let (listed, next) = list(get, &scope, page, window)?;
+    let stubs: Vec<Labelled> = listed.into_iter().skip(read).collect();
     let after = match next {
-        Some(page) => Cursor::Backfill { history, page },
+        Some(next) => Cursor::Backfill {
+            history,
+            page: Some(next),
+            read: 0,
+        },
         None => Cursor::Caught { history },
     };
-    Ok(Found::page(stubs, after))
+    let steps = (1..stubs.len())
+        .map(|n| {
+            let cursor = Cursor::Backfill {
+                history,
+                page: page.map(str::to_owned),
+                read: read + n,
+            };
+            (n, cursor)
+        })
+        .collect();
+    Ok(Found {
+        stubs,
+        after,
+        steps,
+    })
 }
 
 fn history_now(get: &mut dyn FnMut(&str) -> Fetched) -> Result<HistoryId, Halt> {

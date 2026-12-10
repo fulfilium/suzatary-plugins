@@ -27,16 +27,18 @@ phrase).
 
 ## The cursor
 
-JSON, one of `{"state": "fresh"}`, `{"state": "backfill", "history": "<id>", "page": "<token>"}`
+JSON, one of `{"state": "fresh"}`, `{"state": "backfill", "history": "<id>", "page": "<token>" or null, "read": <n>}`
 and `{"state": "caught", "history": "<id>"}`. A first pull reads the profile's history id, lists
-the mailbox from the day asked, and keeps the next page's token with that history id. When the
+the mailbox from the day asked, and keeps the page to read next (null for the first) and how many of its ids were read, with that history id. When the
 listing is spent, the cursor is `caught` at that id, and each later pull reads one page of
 `history.list` and moves to the last record taken, or, once the last page is spent, to the mailbox's own history
 id. Google answers 404 for a history id it no longer keeps: the pull then says so in `searched`
 and the cursor is `fresh` again, which the host's hash check makes harmless. Google's rate limit
-(a 429, or a 403 whose reason is `rateLimitExceeded` or `userRateLimitExceeded`) ends a pull with the
-messages read so far and the cursor after the last history record read whole (the cursor it was given
-when none was, so a listing page is read again from its start), and says so in `searched`. See `src/cursor.rs`.
+(a 429, or a 403 whose reason is `rateLimitExceeded` or `userRateLimitExceeded`) ends a pull that has
+read a message with the messages read so far, and says so in `searched`: the cursor is after the last history
+record read whole, or, in a listing, on the same page after the ids read, so the next pull lists the page again and skips them.
+A rate limit before any message was read fails the pull with Google's status and reason, so an empty answer
+always means the ask is spent. See `src/cursor.rs`.
 
 ## What a deployment writes
 
@@ -141,7 +143,8 @@ left. A message's `raw` is base64url in the answer's body. A tape holds invented
 | `junk-refused` | Google's 401 for the spam sweep, and a 403 `insufficientPermissions`, which end the pull; the failure names the reason Google gives |
 | `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the first pull |
 | `backfill-pages` | a first listing that ends on a next page, one message gone before it was read, and the next pull that ends it |
-| `rate-limited` | a 403 `userRateLimitExceeded` on the second of two messages: the pull returns the first with a cursor at its record, and the next takes the second |
+| `rate-limited` | a listing page of three messages and a 403 `userRateLimitExceeded` on the second: the pull returns the first, and the next lists the page again, skips it and takes the other two |
+| `rate-limited-first` | a 403 `userRateLimitExceeded` on the first message read: the pull fails and names the reason |
 | `history-window` | a page of three records of twenty messages: a pull takes whole records while they fit in its window of 50, and the next takes the rest |
 
 ## Develop
