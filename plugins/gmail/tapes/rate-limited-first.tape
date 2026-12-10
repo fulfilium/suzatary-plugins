@@ -83,6 +83,11 @@ url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r1?format=raw"
 status = 200
 body = '{"id":"r1","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgcjEKCkJvZHkgb2YgTm90ZSByMS4K"}'
 
+[[answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=100&historyTypes=messageAdded&maxResults=50"
+status = 200
+body = '{"historyId":"100"}'
+
 [[steps]]
 fails = "Google answered 403 (userRateLimitExceeded)"
 
