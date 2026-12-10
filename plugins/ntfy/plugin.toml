@@ -1,12 +1,6 @@
-# The ntfy bundle: one push object as one POST to a ntfy relay.
+# The ntfy bundle: one push object as one POST to a ntfy relay. It has no `[setup]`: the topic
+# travels in each push object, so no card asks for it, and a deployment's `[[plugins]]` table
+# declares the relay's origin and the headers (see README.md).
 name = "ntfy"
 component = "ntfy.wasm"
 schema = "ntfy.schema"
-
-# What Settings offers it by. The topic is a secret, so it travels in each push object and is
-# in no table of the manifest; a deployment's `[[plugins]]` table declares the relay's origin and
-# the headers `Title`, `Click` and `Tags` (see README.md).
-[setup]
-group = "plugins"
-title = "push notifications, through a ntfy relay"
-origins = ["https://ntfy.sh"]
