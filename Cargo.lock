@@ -517,6 +517,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ntfy"
+version = "0.1.0"
+dependencies = [
+ "prodrome-data",
+ "prodrome-declared",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

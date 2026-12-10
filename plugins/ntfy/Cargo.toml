@@ -1,0 +1,32 @@
+[package]
+name = "ntfy"
+description = "Suzatary's ntfy plugin: a sink component that renders one push object as one POST to a ntfy relay"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+publish = false
+
+# A plain library here, so the workspace's native build tests and lints the rendering like any
+# other crate. The component is this library built as a `cdylib` for wasm32-wasip2.
+[lib]
+name = "ntfy"
+path = "src/lib.rs"
+
+[dependencies]
+prodrome_data.workspace = true
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+# The Prodrome's reader of a declared schema, to hold the object to the vendored push schema.
+prodrome_declared.workspace = true
+
+[lints]
+workspace = true
+
+# ONE TEST BINARY (`autotests = false` above): every file under `tests/` is a module of
+# `tests/all.rs`.
+[[test]]
+name = "all"
+path = "tests/all.rs"
