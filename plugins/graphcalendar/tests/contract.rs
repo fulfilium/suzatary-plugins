@@ -2,7 +2,7 @@
 //! come from one answer of each shape Graph gives, read as the component reads it.
 
 use graphcalendar::read::occurrences;
-use ics::item::{self, SCHEMA};
+use ics::item::{self, SCHEMA, Table};
 use prodrome_data::event::{canonical, parse_event};
 use prodrome_data::schema::Schema as _;
 use prodrome_declared::{Declaration, Declared};
@@ -50,18 +50,23 @@ fn admitted(events: &[Vec<u8>]) -> Result<(), String> {
 
 #[test]
 fn every_item_is_admitted_as_the_plugins_own() {
+    let table = Table::new("microsoft");
     let mut get = |_: &str| Ok((200, EVENTS.as_bytes().to_vec()));
     let day = chrono::NaiveDate::from_ymd_opt(2026, 11, 30).expect("a day");
     let window = (
         day.and_time(chrono::NaiveTime::MIN),
         day.and_time(chrono::NaiveTime::MIN),
     );
-    let items = occurrences(&mut get, "PLUGIN_MICROSOFT_calendar", window, &mut |line| {
-        panic!("left out: {line}")
-    })
+    let items = occurrences(
+        &mut get,
+        &table,
+        "PLUGIN_MICROSOFT_calendar",
+        window,
+        &mut |line| panic!("left out: {line}"),
+    )
     .expect("the events");
     assert_eq!(items.len(), 3);
     let at = item::at(window.0).expect("an instant the store holds");
-    let events: Vec<Vec<u8>> = items.iter().map(|item| item.event(at)).collect();
+    let events: Vec<Vec<u8>> = items.iter().map(|item| item.event(at, &table)).collect();
     admitted(&events).unwrap_or_else(|refused| panic!("{refused}"));
 }

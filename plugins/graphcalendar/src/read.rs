@@ -4,16 +4,13 @@
 use std::collections::BTreeMap;
 
 use chrono::{NaiveDate, NaiveDateTime};
-use ics::item::{DAY, INSTANT, Item, MAX_TEXT, Status, When, Window, clipped, names};
+use ics::item::{DAY, INSTANT, Item, MAX_TEXT, Status, Table, When, Window, clipped, names};
 use ics::rest::{Get, Page, Reached, paged};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 
 /// The origin every request goes to.
 pub const ORIGIN: &str = "https://graph.microsoft.com";
-
-/// The actor of every item is the plugin's name, which the calendar names are made under.
-const PREFIX: &str = "PLUGIN_MICROSOFT_";
 
 /// What the answers are called in an error.
 const SERVICE: &str = "Graph";
@@ -26,7 +23,7 @@ const SELECT: &str = "id,iCalUId,subject,location,start,end,isAllDay,isCancelled
 /// # Errors
 /// Graph or the host refuses a request, an answer is not a calendar list, or the list is longer
 /// than [`ics::rest::MAX_PAGES`] pages.
-pub fn calendars(get: &mut Get<'_>) -> Result<Vec<String>, String> {
+pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String> {
     #[derive(Deserialize)]
     struct Entry {
         id: String,
@@ -36,7 +33,7 @@ pub fn calendars(get: &mut Get<'_>) -> Result<Vec<String>, String> {
     match reached {
         Reached::End => Ok(entries
             .into_iter()
-            .map(|entry| format!("{PREFIX}{}", entry.id))
+            .map(|entry| table.calendar(&entry.id))
             .collect()),
         Reached::Limit => Err("the account lists more calendars than are read".to_owned()),
     }
@@ -49,13 +46,12 @@ pub fn calendars(get: &mut Get<'_>) -> Result<Vec<String>, String> {
 /// Graph or the host refuses a request, or an answer is not a list of events.
 pub fn occurrences(
     get: &mut Get<'_>,
+    table: &Table,
     name: &str,
     window: Window,
     said: &mut dyn FnMut(String),
 ) -> Result<Vec<Item>, String> {
-    let id = name
-        .strip_prefix(PREFIX)
-        .ok_or("not a calendar of this plugin")?;
+    let id = table.id(name).ok_or("not a calendar of this plugin")?;
     let span = |at: NaiveDateTime| {
         utf8_percent_encode(&format!("{}", at.format(INSTANT)), NON_ALPHANUMERIC).to_string()
     };
