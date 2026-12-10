@@ -23,6 +23,9 @@ value is the address `https://wttr.in/<city>?format=j1`, with `%20` for each spa
 as the instance's city: core reads the store by that exact text. The actor of every event is
 `weather`.
 
+The manifest has no `[setup]`: the host's overview has no group for a forecast, so Settings does
+not offer this bundle, and a deployment writes its credential by hand.
+
 ## Tapes
 
 `tapes/*.tape` are core's source tapes, which `suzatary plugin check` replays through the
