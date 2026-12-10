@@ -177,11 +177,34 @@ impl Reason {
     }
 }
 
-/// Why a request ended the pull: Google's refusal of the account, or its rate limit, which only
-/// ends the pull early.
+/// Why a request ended the pull: Google's refusal of the account, or its rate limit, which ends
+/// the pull early when it has read a message and is a failure when it has not.
 enum Halt {
     Failed(Failure),
-    RateLimited,
+    RateLimited(Limit),
+}
+
+/// Google's rate limit, as the [`Failure::Status`] it is when no message was read.
+struct Limit {
+    what: &'static str,
+    status: u16,
+    reason: Option<Reason>,
+}
+
+impl From<Limit> for Failure {
+    fn from(
+        Limit {
+            what,
+            status,
+            reason,
+        }: Limit,
+    ) -> Self {
+        Self::Status {
+            what,
+            status,
+            reason,
+        }
+    }
 }
 
 impl From<Failure> for Halt {
@@ -304,7 +327,8 @@ fn answer(
     get(path).map_err(|why| Failure::Refused { what, why })
 }
 
-/// A 429, or a 403 for a rate limit (Google answers a quota with either), is a [`Halt::RateLimited`].
+/// A 429, or a 403 for a rate limit (Google answers a quota with either), is a
+/// [`Halt::RateLimited`].
 fn json<T: DeserializeOwned>(
     what: &'static str,
     (status, body): (u16, Vec<u8>),
@@ -316,7 +340,11 @@ fn json<T: DeserializeOwned>(
             Some("rateLimitExceeded" | "userRateLimitExceeded")
         );
         return Err(if status == 429 || (status == 403 && quota) {
-            Halt::RateLimited
+            Halt::RateLimited(Limit {
+                what,
+                status,
+                reason,
+            })
         } else {
             Halt::Failed(Failure::Status {
                 what,
@@ -371,12 +399,13 @@ impl Found {
 /// A cursor that cannot be read starts again, which the host's hash check makes harmless, and
 /// says so in `searched`. A history id Gmail no longer keeps does the same.
 ///
-/// Google's rate limit ends the pull with the messages read so far and the cursor from which the
-/// next pull takes the rest, which is the cursor it was given when nothing was read.
+/// Google's rate limit after at least one message was read ends the pull with the messages read
+/// so far and the cursor from which the next pull takes the rest. Before that it is a failure,
+/// so that an empty answer means only that the ask is spent.
 ///
 /// # Errors
-/// Gmail or the host refuses a request other than for a rate limit or for a message gone, an
-/// answer is not what the API documents, or the cursor cannot be printed.
+/// Gmail or the host refuses a request, including a rate limit before any message was read; an
+/// answer is not what the API documents; or the cursor cannot be printed.
 pub fn pull(
     get: &mut dyn FnMut(&str) -> Fetched,
     ask: &Ask,
@@ -396,14 +425,7 @@ pub fn pull(
     let found = match locate(get, ask, held, window, &mut searched) {
         Ok(found) => found,
         Err(Halt::Failed(failure)) => return Err(failure),
-        Err(Halt::RateLimited) => {
-            searched.push(LIMITED.to_owned());
-            return Ok(Pulled {
-                messages: Vec::new(),
-                cursor: given.to_bytes()?,
-                searched,
-            });
-        }
+        Err(Halt::RateLimited(limit)) => return Err(limit.into()),
     };
     let mut messages = Vec::new();
     let mut read = 0;
@@ -429,7 +451,10 @@ pub fn pull(
                     });
                 }
                 Err(Halt::Failed(failure)) => return Err(failure),
-                Err(Halt::RateLimited) => {
+                Err(Halt::RateLimited(limit)) if messages.is_empty() => {
+                    return Err(limit.into());
+                }
+                Err(Halt::RateLimited(_)) => {
                     searched.push(LIMITED.to_owned());
                     break;
                 }
