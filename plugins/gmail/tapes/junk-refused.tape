@@ -1,5 +1,5 @@
-# A spam sweep Google refuses (401): after a first pull, the sweep answers 401 and the pull fails. Every
-# name here is made up.
+# Spam sweeps Google refuses: a 401 and a 403 end the pull, and the failure names the reason Google
+# gives. Every name here is made up.
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
 headers = ["Accept"]
@@ -96,3 +96,13 @@ body = '{"error":{"code":401}}'
 [[steps]]
 ask = "junk"
 fails = "Google answered 401"
+
+# A 403 for another reason (a permission, not a rate limit) fails too, and names the reason.
+[[steps]]
+ask = "junk"
+fails = "Google answered 403 (insufficientPermissions)"
+
+[[steps.answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&labelIds=SPAM&includeSpamTrash=true"
+status = 403
+body = '{"error":{"code":403,"message":"Insufficient Permission","status":"PERMISSION_DENIED","errors":[{"reason":"insufficientPermissions"}]}}'

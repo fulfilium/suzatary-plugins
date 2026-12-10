@@ -6,6 +6,7 @@
 //! mailbox's history; a first routine pull lists the mailbox newest first until the listing is
 //! spent (see [`crate::cursor`]).
 
+use std::fmt;
 use std::num::NonZeroUsize;
 
 use base64::Engine as _;
@@ -102,8 +103,12 @@ pub struct Pulled {
 pub enum Failure {
     #[error("{what}: {why}")]
     Refused { what: &'static str, why: String },
-    #[error("{what}: Google answered {status}")]
-    Status { what: &'static str, status: u16 },
+    #[error("{what}: Google answered {status}{}", reason.as_ref().map_or_else(String::new, |word| format!(" ({word})")))]
+    Status {
+        what: &'static str,
+        status: u16,
+        reason: Option<Reason>,
+    },
     #[error("{what}: not the answer expected: {source}")]
     Unreadable {
         what: &'static str,
@@ -114,6 +119,79 @@ pub enum Failure {
     #[error("printing the cursor: {0}")]
     Cursor(#[from] serde_json::Error),
 }
+
+/// The one word of Google's error body that names why it refused: a `reason` such as
+/// `userRateLimitExceeded`, or a `status` such as `PERMISSION_DENIED`. Letters, digits and
+/// underscores only, so none of the body's message text can reach a failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reason(String);
+
+impl TryFrom<String> for Reason {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+        if (1..=64).contains(&text.len()) && text.bytes().all(word) {
+            Ok(Self(text))
+        } else {
+            Err(format!("{text:?} is not a reason"))
+        }
+    }
+}
+
+impl fmt::Display for Reason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Google's error body: `{"error": {"status": .., "errors": [{"reason": ..}]}}`.
+#[derive(Deserialize)]
+struct Refusal {
+    error: Detail,
+}
+
+#[derive(Deserialize)]
+struct Detail {
+    status: Option<String>,
+    #[serde(default)]
+    errors: Vec<Cause>,
+}
+
+#[derive(Deserialize)]
+struct Cause {
+    reason: Option<String>,
+}
+
+impl Reason {
+    /// The first `reason` the body gives, else its `status`; none when the body is not Google's
+    /// error or holds no word.
+    fn of(body: &[u8]) -> Option<Self> {
+        let Refusal { error } = serde_json::from_slice(body).ok()?;
+        error
+            .errors
+            .into_iter()
+            .find_map(|cause| cause.reason)
+            .or(error.status)
+            .and_then(|word| Self::try_from(word).ok())
+    }
+}
+
+/// Why a request ended the pull: Google's refusal of the account, or its rate limit, which only
+/// ends the pull early.
+enum Halt {
+    Failed(Failure),
+    RateLimited,
+}
+
+impl From<Failure> for Halt {
+    fn from(failure: Failure) -> Self {
+        Self::Failed(failure)
+    }
+}
+
+/// What the pull says when it stops at Google's rate limit.
+const LIMITED: &str = "stopped at Google's rate limit";
 
 /// A message's id, which goes into a path: letters and digits only.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -226,18 +304,66 @@ fn answer(
     get(path).map_err(|why| Failure::Refused { what, why })
 }
 
+/// A 429, or a 403 for a rate limit (Google answers a quota with either), is a [`Halt::RateLimited`].
 fn json<T: DeserializeOwned>(
     what: &'static str,
     (status, body): (u16, Vec<u8>),
-) -> Result<T, Failure> {
+) -> Result<T, Halt> {
     if status != 200 {
-        return Err(Failure::Status { what, status });
+        let reason = Reason::of(&body);
+        let quota = matches!(
+            reason.as_ref().map(|word| word.0.as_str()),
+            Some("rateLimitExceeded" | "userRateLimitExceeded")
+        );
+        return Err(if status == 429 || (status == 403 && quota) {
+            Halt::RateLimited
+        } else {
+            Halt::Failed(Failure::Status {
+                what,
+                status,
+                reason,
+            })
+        });
     }
-    serde_json::from_slice(&body).map_err(|source| Failure::Unreadable { what, source })
+    serde_json::from_slice(&body)
+        .map_err(|source| Halt::Failed(Failure::Unreadable { what, source }))
 }
 
 fn encoded(text: &str) -> String {
     utf8_percent_encode(text, NON_ALPHANUMERIC).to_string()
+}
+
+/// The messages one listing or one page of history names, and where the cursor stands as they
+/// are read.
+struct Found {
+    stubs: Vec<Labelled>,
+    /// The cursor once every stub is read.
+    after: Cursor,
+    /// `(n, cursor)`: once the first `n` stubs are read, the cursor may be `cursor`. A pull that
+    /// stops early takes the last of these it has reached, and else keeps the cursor it was given.
+    steps: Vec<(usize, Cursor)>,
+}
+
+impl Found {
+    /// A listing: the cursor moves only when the whole page is read.
+    fn page(stubs: Vec<Labelled>, after: Cursor) -> Self {
+        Self {
+            stubs,
+            after,
+            steps: Vec::new(),
+        }
+    }
+
+    fn cursor_after(self, read: usize, given: Cursor) -> Cursor {
+        if read == self.stubs.len() {
+            return self.after;
+        }
+        self.steps
+            .into_iter()
+            .rev()
+            .find_map(|(n, cursor)| (n <= read).then_some(cursor))
+            .unwrap_or(given)
+    }
 }
 
 /// Pull `ask` from `cursor`, `window` messages at most.
@@ -245,9 +371,12 @@ fn encoded(text: &str) -> String {
 /// A cursor that cannot be read starts again, which the host's hash check makes harmless, and
 /// says so in `searched`. A history id Gmail no longer keeps does the same.
 ///
+/// Google's rate limit ends the pull with the messages read so far and the cursor from which the
+/// next pull takes the rest, which is the cursor it was given when nothing was read.
+///
 /// # Errors
-/// Gmail or the host refuses a request other than for one message, an answer is not what the
-/// API documents, or the cursor cannot be printed.
+/// Gmail or the host refuses a request other than for a rate limit or for a message gone, an
+/// answer is not what the API documents, or the cursor cannot be printed.
 pub fn pull(
     get: &mut dyn FnMut(&str) -> Fetched,
     ask: &Ask,
@@ -263,7 +392,68 @@ pub fn pull(
             Cursor::Fresh
         }
     };
-    let (found, after) = match (ask, held) {
+    let given = held.clone();
+    let found = match locate(get, ask, held, window, &mut searched) {
+        Ok(found) => found,
+        Err(Halt::Failed(failure)) => return Err(failure),
+        Err(Halt::RateLimited) => {
+            searched.push(LIMITED.to_owned());
+            return Ok(Pulled {
+                messages: Vec::new(),
+                cursor: given.to_bytes()?,
+                searched,
+            });
+        }
+    };
+    let mut messages = Vec::new();
+    let mut read = 0;
+    for stub in &found.stubs {
+        let id = &stub.id;
+        match answer(
+            get,
+            "reading a message",
+            &format!("{API}/messages/{}?format=raw", id.0),
+        )? {
+            (404, _) => searched.push(format!("message {}: gone before it was read", id.0)),
+            fetched => match json::<Whole>("reading a message", fetched) {
+                Ok(whole) => {
+                    let raw = BASE64URL
+                        .decode(&whole.raw)
+                        .map_err(|_| Failure::Encoding {
+                            id: whole.id.0.clone(),
+                        })?;
+                    messages.push(Message {
+                        leaf: leaf(&whole.labels),
+                        seen: ask.seen(&whole.labels),
+                        raw,
+                    });
+                }
+                Err(Halt::Failed(failure)) => return Err(failure),
+                Err(Halt::RateLimited) => {
+                    searched.push(LIMITED.to_owned());
+                    break;
+                }
+            },
+        }
+        read += 1;
+    }
+    searched.push(format!("{} taken", messages.len()));
+    Ok(Pulled {
+        messages,
+        cursor: found.cursor_after(read, given).to_bytes()?,
+        searched,
+    })
+}
+
+/// The requests before the first message: what the ask names, and the cursor after it.
+fn locate(
+    get: &mut dyn FnMut(&str) -> Fetched,
+    ask: &Ask,
+    held: Cursor,
+    window: NonZeroUsize,
+    searched: &mut Vec<String>,
+) -> Result<Found, Halt> {
+    Ok(match (ask, held) {
         (Ask::Routine(day), Cursor::Fresh) => {
             let history = history_now(get)?;
             backfill(get, *day, history, None, window)?
@@ -271,47 +461,16 @@ pub fn pull(
         (Ask::Routine(day), Cursor::Backfill { history, page }) => {
             backfill(get, *day, history, Some(&page), window)?
         }
-        (Ask::Routine(_), Cursor::Caught { history }) => {
-            follow(get, history, window, &mut searched)?
-        }
+        (Ask::Routine(_), Cursor::Caught { history }) => follow(get, history, window, searched)?,
         (Ask::Older(terms), held) => {
             let q: Vec<String> = terms.iter().map(Term::text).collect();
-            let (found, _) = list(get, &format!("q={}", encoded(&q.join(" "))), None, window)?;
-            (found, held)
+            let (stubs, _) = list(get, &format!("q={}", encoded(&q.join(" "))), None, window)?;
+            Found::page(stubs, held)
         }
         (Ask::Junk, held) => {
-            let (found, _) = list(get, "labelIds=SPAM&includeSpamTrash=true", None, window)?;
-            (found, held)
+            let (stubs, _) = list(get, "labelIds=SPAM&includeSpamTrash=true", None, window)?;
+            Found::page(stubs, held)
         }
-    };
-    let mut messages = Vec::new();
-    for id in found.iter().map(|stub| &stub.id) {
-        match answer(
-            get,
-            "reading a message",
-            &format!("{API}/messages/{}?format=raw", id.0),
-        )? {
-            (404, _) => searched.push(format!("message {}: gone before it was read", id.0)),
-            read => {
-                let whole: Whole = json("reading a message", read)?;
-                let raw = BASE64URL
-                    .decode(&whole.raw)
-                    .map_err(|_| Failure::Encoding {
-                        id: whole.id.0.clone(),
-                    })?;
-                messages.push(Message {
-                    leaf: leaf(&whole.labels),
-                    seen: ask.seen(&whole.labels),
-                    raw,
-                });
-            }
-        }
-    }
-    searched.push(format!("{} taken", messages.len()));
-    Ok(Pulled {
-        messages,
-        cursor: after.to_bytes()?,
-        searched,
     })
 }
 
@@ -323,17 +482,17 @@ fn backfill(
     history: HistoryId,
     page: Option<&str>,
     window: NonZeroUsize,
-) -> Result<(Vec<Labelled>, Cursor), Failure> {
+) -> Result<Found, Halt> {
     let scope = format!("q={}", encoded(&Term::Since(day).text()));
-    let (found, next) = list(get, &scope, page, window)?;
+    let (stubs, next) = list(get, &scope, page, window)?;
     let after = match next {
         Some(page) => Cursor::Backfill { history, page },
         None => Cursor::Caught { history },
     };
-    Ok((found, after))
+    Ok(Found::page(stubs, after))
 }
 
-fn history_now(get: &mut dyn FnMut(&str) -> Fetched) -> Result<HistoryId, Failure> {
+fn history_now(get: &mut dyn FnMut(&str) -> Fetched) -> Result<HistoryId, Halt> {
     let profile: Profile = json(
         "reading the profile",
         answer(get, "reading the profile", &format!("{API}/profile"))?,
@@ -347,7 +506,7 @@ fn list(
     scope: &str,
     page: Option<&str>,
     window: NonZeroUsize,
-) -> Result<(Vec<Labelled>, Option<String>), Failure> {
+) -> Result<(Vec<Labelled>, Option<String>), Halt> {
     let page = page.map_or_else(String::new, |token| {
         format!("&pageToken={}", encoded(token))
     });
@@ -363,7 +522,7 @@ fn follow(
     history: HistoryId,
     window: NonZeroUsize,
     searched: &mut Vec<String>,
-) -> Result<(Vec<Labelled>, Cursor), Failure> {
+) -> Result<Found, Halt> {
     let path = format!(
         "{API}/history?startHistoryId={history}&historyTypes=messageAdded&maxResults={window}"
     );
@@ -372,13 +531,14 @@ fn follow(
         searched.push(format!(
             "history {history} is older than Gmail keeps: starting again"
         ));
-        return Ok((Vec::new(), Cursor::Fresh));
+        return Ok(Found::page(Vec::new(), Cursor::Fresh));
     }
     let changes: Changes = json("following the history", (status, body))?;
     let total = changes.history.len();
     let mut seen = std::collections::BTreeSet::new();
     let mut added = Vec::new();
     let mut last = None;
+    let mut steps = Vec::new();
     let mut taken = 0;
     for record in changes.history {
         let new: Vec<Labelled> = record
@@ -395,6 +555,7 @@ fn follow(
         }
         seen.extend(new.iter().map(|message| message.id.0.clone()));
         added.extend(new);
+        steps.push((added.len(), Cursor::Caught { history: record.id }));
         last = Some(record.id);
         taken += 1;
     }
@@ -409,5 +570,9 @@ fn follow(
         (Some(last), None) if left > 0 => last,
         (Some(_) | None, _) => changes.history_id,
     };
-    Ok((added, Cursor::Caught { history: reached }))
+    Ok(Found {
+        stubs: added,
+        after: Cursor::Caught { history: reached },
+        steps,
+    })
 }
