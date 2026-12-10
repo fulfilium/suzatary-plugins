@@ -76,11 +76,6 @@ status = 200
 body = '{"emailAddress":"ada@example.test","historyId":"100"}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
-status = 200
-body = '{"emailAddress":"ada@example.test","historyId":"100"}'
-
-[[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
 status = 200
 body = '{"messages":[{"id":"r1","threadId":"t1"},{"id":"r2","threadId":"t2"},{"id":"r3","threadId":"t3"}]}'
