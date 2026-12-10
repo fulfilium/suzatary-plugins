@@ -165,6 +165,7 @@
         "flake-utils": "flake-utils",
         "nixpkgs": "nixpkgs",
         "prodrome": "prodrome",
+        "prosopon": "prosopon",
         "rust-overlay": "rust-overlay",
         "typst-design": "typst-design"
       },
@@ -217,6 +218,36 @@
         "owner": "bmabsout",
         "repo": "typst-design",
         "rev": "79d9dbafcd6457f269c3cd8b6f88c0ac27e35851",
+        "type": "github"
+      }
+    },
+    "prosopon": {
+      "inputs": {
+        "crane": [
+          "suzatary-core",
+          "crane"
+        ],
+        "flake-utils": [
+          "suzatary-core",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "suzatary-core",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796811080,
+        "narHash": "sha256-FN0oUJ80KD/DJQmCbm0J4axDuZE+52S86g98WdkIrtw=",
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
         "type": "github"
       }
     }
