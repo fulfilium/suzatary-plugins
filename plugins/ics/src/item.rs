@@ -6,6 +6,7 @@ use chrono::{Datelike, NaiveDateTime, Timelike};
 use crate::attendee_name::AttendeeName;
 use prodrome_data::literal::{Datetime, ProdromeError, Value, print_literal};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 
 /// The schema every item is in, by its content name: the hash of
 /// `wit/schemas/calendar.schema`'s text.
@@ -142,9 +143,64 @@ impl Table {
         name.strip_prefix(&self.prefix())
     }
 
+    /// The calendars of the account at `address`, named as the core's calendar reader names them.
+    #[must_use]
+    pub fn account(&self, address: &str) -> Account {
+        Account(self.calendar(&folder(address)))
+    }
+
     fn prefix(&self) -> String {
         format!("PLUGIN_{}_", self.0.to_ascii_uppercase())
     }
+}
+
+/// An account's calendar names under a table. The primary calendar is `PLUGIN_<TABLE>_<FOLDER>`;
+/// any other is that name and `_<D>`, `<D>` being the first 8 characters of the upper-case hex
+/// SHA-256 of the calendar's id. The core reads these names back, so the rule is a stored format.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account(String);
+
+impl Account {
+    /// The name of the account's primary calendar.
+    #[must_use]
+    pub fn primary(&self) -> String {
+        self.0.clone()
+    }
+
+    /// The name of the account's calendar `id`, which is not its primary.
+    #[must_use]
+    pub fn other(&self, id: &str) -> String {
+        format!("{}_{}", self.0, digest(id, 8))
+    }
+}
+
+/// The account's address as a name part: `@` becomes `-at-` and `.` becomes `-`, then it is
+/// upper-cased and every character that is not an ASCII letter or digit becomes `_`. A folder
+/// longer than 60 bytes is the first 16 characters of the hex SHA-256 of that text instead.
+fn folder(address: &str) -> String {
+    let slug: String = address
+        .replace('@', "-at-")
+        .replace('.', "-")
+        .to_uppercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    if slug.len() > 60 {
+        digest(&slug, 16)
+    } else {
+        slug
+    }
+}
+
+/// The first `len` characters of the upper-case hex SHA-256 of `text`.
+fn digest(text: &str, len: usize) -> String {
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .flat_map(|byte| [byte >> 4, byte & 0xF])
+        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
+        .map(|digit| digit.to_ascii_uppercase())
+        .take(len)
+        .collect()
 }
 
 impl Item {
