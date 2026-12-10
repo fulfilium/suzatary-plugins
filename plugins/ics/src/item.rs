@@ -175,13 +175,13 @@ impl Account {
 }
 
 /// The account's address as a name part: `@` becomes `-at-` and `.` becomes `-`, then it is
-/// upper-cased and every character that is not an ASCII letter or digit becomes `_`. A folder
+/// ASCII-upper-cased and every character that is not an ASCII letter or digit becomes `_`. A folder
 /// longer than 60 bytes is the first 16 characters of the hex SHA-256 of that text instead.
 fn folder(address: &str) -> String {
     let slug: String = address
         .replace('@', "-at-")
         .replace('.', "-")
-        .to_uppercase()
+        .to_ascii_uppercase()
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
