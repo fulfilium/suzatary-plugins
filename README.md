@@ -20,7 +20,7 @@ bundles of the mail providers. `plugins/gmail` and `plugins/googlecalendar` read
 over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
 (reach, headers, grant) a deployment writes for it. `plugins/graphcalendar` reads a Microsoft
 account's calendars over Microsoft Graph the same way, through a device-code grant.
-`plugins/ntfy` is a sink: it renders one push object as one POST to the ntfy relay.
+`plugins/ntfy` and `plugins/fcm` are sinks: each renders one push object as one request, to the ntfy relay and to FCM.
 `plugins/microsoftmail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
 
