@@ -44,7 +44,7 @@ pub fn admitted(events: &[Vec<u8>]) -> Result<(), String> {
 /// The check refuses an item of another actor, a field its type refuses, and a second spelling.
 #[test]
 fn an_item_the_host_would_refuse_is_refused() {
-    use ics::item::{Item, Status, When};
+    use ics::item::{Item, Status, Table, When};
     let item = Item {
         calendar: "PLUGIN_ICS_HOME".to_owned(),
         uid: "one@example.test".to_owned(),
@@ -60,7 +60,7 @@ fn an_item_the_host_would_refuse_is_refused() {
         status: Status::Confirmed,
     };
     let at = ics::item::at(chrono::DateTime::UNIX_EPOCH.naive_utc()).expect("an instant");
-    let event = String::from_utf8(item.event(at)).expect("an event is text");
+    let event = String::from_utf8(item.event(at, &Table::new("ics"))).expect("an event is text");
     assert_eq!(admitted(&[event.clone().into_bytes()]), Ok(()));
     for (from, to) in [
         ("actor='ics'", "actor='other'"),

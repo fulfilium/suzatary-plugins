@@ -21,8 +21,10 @@ occurrences, and once, as cancelled, each one that left the calendar while still
 calendar Graph refuses is left as the cursor had it, and the sync goes on; a calendar list it
 refuses ends the sync.
 
-An item's calendar is `PLUGIN_MICROSOFT_<calendar id>`, so its actor is `microsoft`: a deployment
-names this plugin `microsoft`. Its uid is the event's `iCalUId`, and its occurrence the
+The component takes its namespace from `table`, the name of the table the deployment runs it as:
+an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<calendar id>`, the table
+upper-cased, which is the only calendar name the host admits. The table below is named `microsoft`,
+so the calendars are `PLUGIN_MICROSOFT_<calendar id>`. An item's uid is the event's `iCalUId`, and its occurrence the
 `originalStart` of an occurrence of a series (the start of any other event), spelt as the iCal
 reader spells it. An all-day event keeps the dates of its start and end. `isCancelled` is
 `cancelled` and wins over the rest; `showAs = tentative` or a `responseStatus` of `tentativelyAccepted`
@@ -37,8 +39,7 @@ The mail of the same account is `imap-mailbox` named `microsoft`, so its grants 
 `PLUGIN_MICROSOFT_`: this bundle's grant is `PLUGIN_MICROSOFT_CALENDAR`, a third device-code grant
 beside `PLUGIN_MICROSOFT_IMAP` and `PLUGIN_MICROSOFT_SMTP`, with the Graph calendar scope. The
 client id is the deployment's own public client id, written as a literal in the flow: a public
-client has no secret. An item's actor comes from the grant's prefix, so this table is for the name
-`microsoft`.
+client has no secret. The grant's prefix is the table's, so this table is named `microsoft`.
 
 ```toml
 [[plugins]]

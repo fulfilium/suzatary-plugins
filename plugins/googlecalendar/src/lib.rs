@@ -23,8 +23,8 @@ mod guest {
     #[allow(clippy::same_length_and_capacity)]
     mod bindings {
         wit_bindgen::generate!({
-            path: "../../wit/v0.6",
-            world: "suzatary:plugin/source@0.6.0",
+            path: "../../wit",
+            world: "suzatary:plugin/source@0.8.0",
         });
     }
 
@@ -33,12 +33,19 @@ mod guest {
     use bindings::exports::suzatary::plugin::sync::{Guest, Synced};
     use bindings::suzatary::plugin::fetch::{Granted, Header, Request, Target, fetch};
 
+    use ics::item::Table;
+
     use crate::read::{self, ORIGIN};
 
     struct Calendar;
 
     impl Guest for Calendar {
-        fn sync(cursor: Option<Vec<u8>>, credentials: Vec<String>) -> Result<Synced, String> {
+        fn sync(
+            cursor: Option<Vec<u8>>,
+            credentials: Vec<String>,
+            table: String,
+        ) -> Result<Synced, String> {
+            let table = Table::new(&table);
             let [grant] = credentials.as_slice() else {
                 return Err(format!(
                     "expected the one grant to read, got {credentials:?}"
@@ -61,15 +68,19 @@ mod guest {
                 };
                 fetch(&request).map(|response| (response.status, response.body))
             };
-            let calendars = read::calendars(&mut get)?;
+            let calendars = read::calendars(&mut get, &table)?;
             let mut log = |line: String| drop(writeln!(std::io::stderr(), "{line}"));
             let mut read = |name: &str, window, said: &mut dyn FnMut(String)| {
-                read::occurrences(&mut get, name, window, said)
+                read::occurrences(&mut get, &table, name, window, said)
             };
             let cursor = cursor.as_deref();
             let learned =
                 ics::sync::sync_with(cursor, &calendars, now.naive_utc(), &mut read, &mut log);
-            let items = learned.items.iter().map(|item| item.event(at)).collect();
+            let items = learned
+                .items
+                .iter()
+                .map(|item| item.event(at, &table))
+                .collect();
             Ok(Synced {
                 items,
                 cursor: learned.cursor,

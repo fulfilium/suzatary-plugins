@@ -112,20 +112,53 @@ pub fn at(now: NaiveDateTime) -> Result<Datetime, ProdromeError> {
     Datetime::new(year, month, date, hour, minute, second, micros)
 }
 
-impl Item {
-    /// The event the store learns it by, learned at `at`, in the declaration's field order; its
-    /// actor is the plugin, `ics` of `PLUGIN_ICS_HOME`, the only namespace the host lends it.
+/// The name of the table an instance runs the component as, which the host lends as the one
+/// namespace its items may use: their actor is the table's name, and a calendar a plugin names
+/// itself is `PLUGIN_<TABLE>_<id>`, the table upper-cased.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Table(String);
+
+impl Table {
     #[must_use]
-    pub fn event(&self, at: Datetime) -> Vec<u8> {
-        let rest = self.calendar.strip_prefix("PLUGIN_").unwrap_or_default();
-        let actor = rest.split_once('_').map_or("", |(name, _)| name);
+    pub fn new(name: &str) -> Self {
+        Self(name.to_owned())
+    }
+
+    /// The actor of every item.
+    #[must_use]
+    pub fn actor(&self) -> &str {
+        &self.0
+    }
+
+    /// The name of the calendar `id`.
+    #[must_use]
+    pub fn calendar(&self, id: &str) -> String {
+        format!("{}{id}", self.prefix())
+    }
+
+    /// The id of the calendar `name`, or none when it is not a calendar of this table.
+    #[must_use]
+    pub fn id<'n>(&self, name: &'n str) -> Option<&'n str> {
+        name.strip_prefix(&self.prefix())
+    }
+
+    fn prefix(&self) -> String {
+        format!("PLUGIN_{}_", self.0.to_ascii_uppercase())
+    }
+}
+
+impl Item {
+    /// The event the store learns it by, learned at `at`, in the declaration's field order, with
+    /// `table` as its actor.
+    #[must_use]
+    pub fn event(&self, at: Datetime, table: &Table) -> Vec<u8> {
         let occurrence = format!("{} {} {}", self.calendar, self.occurrence, self.uid);
         let (When::Timed { start, end } | When::AllDay { start, end }) = &self.when;
         let attendees = Value::Tuple(self.attendees.iter().map(Value::str).collect());
         let fields = [
             ("occurrence", Value::str(occurrence)),
             ("at", Value::Datetime(at)),
-            ("actor", Value::str(actor.to_ascii_lowercase())),
+            ("actor", Value::str(table.actor())),
             ("title", Value::str(&self.title)),
             ("when", Value::str(format!("{start}/{end}"))),
             ("place", Value::str(&self.place)),

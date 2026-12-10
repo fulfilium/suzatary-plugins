@@ -33,8 +33,8 @@ mod guest {
     #[allow(clippy::same_length_and_capacity)]
     mod bindings {
         wit_bindgen::generate!({
-            path: "../../wit/v0.6",
-            world: "suzatary:plugin/source@0.6.0",
+            path: "../../wit",
+            world: "suzatary:plugin/source@0.8.0",
         });
     }
 
@@ -46,7 +46,11 @@ mod guest {
     struct Ics;
 
     impl Guest for Ics {
-        fn sync(cursor: Option<Vec<u8>>, credentials: Vec<String>) -> Result<Synced, String> {
+        fn sync(
+            cursor: Option<Vec<u8>>,
+            credentials: Vec<String>,
+            table: String,
+        ) -> Result<Synced, String> {
             let now = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now());
             let at = crate::item::at(now.naive_utc()).map_err(|refused| refused.to_string())?;
             let mut get = |name: &str| {
@@ -60,7 +64,12 @@ mod guest {
             let mut log = |line: String| drop(writeln!(std::io::stderr(), "{line}"));
             let (now, cursor) = (now.naive_utc(), cursor.as_deref());
             let learned = crate::sync::sync(cursor, &credentials, now, &mut get, &mut log);
-            let items = learned.items.iter().map(|item| item.event(at)).collect();
+            let table = crate::item::Table::new(&table);
+            let items = learned
+                .items
+                .iter()
+                .map(|item| item.event(at, &table))
+                .collect();
             let cursor = learned.cursor;
             Ok(Synced { items, cursor })
         }

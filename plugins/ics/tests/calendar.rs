@@ -3,7 +3,7 @@
 use std::fmt::{Debug, Write as _};
 
 use chrono::NaiveDateTime;
-use ics::item::{self, Item, Status, When};
+use ics::item::{self, Item, Status, Table, When};
 use ics::sync::{self, Fetched, Learned};
 use proptest::prelude::*;
 
@@ -476,7 +476,11 @@ fn every_item_of_the_fixture_feeds_is_pinned() {
     };
     let (learned, _) = sync_of(None, &names, monday(), &feed);
     let now = item::at(monday()).expect("a literal instant");
-    let events: Vec<Vec<u8>> = learned.items.iter().map(|item| item.event(now)).collect();
+    let events: Vec<Vec<u8>> = learned
+        .items
+        .iter()
+        .map(|item| item.event(now, &Table::new("ics")))
+        .collect();
     admitted(&events).unwrap_or_else(|refused| panic!("{refused}"));
     let printed = events.iter().fold(String::new(), |mut out, event| {
         let _ = writeln!(out, "{}", String::from_utf8_lossy(event));
@@ -517,7 +521,8 @@ fn an_attendee_named_by_an_address_is_counted_and_never_named() {
             (&[] as &[String], unnamed)
         );
         let now = item::at(monday()).expect("a literal instant");
-        admitted(&[items[0].event(now)]).unwrap_or_else(|refused| panic!("{refused}"));
+        admitted(&[items[0].event(now, &Table::new("ics"))])
+            .unwrap_or_else(|refused| panic!("{refused}"));
     }
 }
 
@@ -559,7 +564,12 @@ fn every_item_from_every_fixture_is_an_event_of_the_calendar_schema() {
         ] {
             let learned = sync_one(None, feed, now);
             let at = item::at(now).expect("a literal instant");
-            events.extend(learned.items.iter().map(|item| item.event(at)));
+            events.extend(
+                learned
+                    .items
+                    .iter()
+                    .map(|item| item.event(at, &Table::new("ics"))),
+            );
         }
     }
     assert!(events.len() > 40, "{}", events.len());
