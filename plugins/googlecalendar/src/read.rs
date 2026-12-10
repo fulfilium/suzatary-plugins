@@ -21,11 +21,25 @@ pub type Get<'g> = dyn FnMut(&str) -> Fetched + 'g;
 /// emits, as the iCal feed's reader bounds them.
 const MAX_PAGES: usize = 8;
 
-/// The calendars the account lists, as the names its items are made under.
+/// The calendars the account lists: each one's name, as its items are made under, and Google's id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Calendars(BTreeMap<String, String>);
+
+impl Calendars {
+    /// The names of the calendars.
+    #[must_use]
+    pub fn names(&self) -> Vec<String> {
+        self.0.keys().cloned().collect()
+    }
+}
+
+/// The calendars the account lists, named under `table` from the account's primary calendar,
+/// whose id is the account's address.
 ///
 /// # Errors
-/// Google or the host refuses the request, or its answer is not a calendar list.
-pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String> {
+/// Google or the host refuses the request, its answer is not a calendar list, or the list has no
+/// primary calendar.
+pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> {
     #[derive(Deserialize)]
     struct List {
         #[serde(default)]
@@ -36,6 +50,8 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String
     #[derive(Deserialize)]
     struct Entry {
         id: String,
+        #[serde(default)]
+        primary: bool,
     }
     let list: List = json(get(
         "/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250",
@@ -43,21 +59,37 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String
     if list.next.is_some() {
         return Err("the account lists more than 250 calendars".to_owned());
     }
-    Ok(list
-        .items
-        .into_iter()
-        .map(|entry| table.calendar(&entry.id))
-        .collect())
+    let account = table.account(
+        &list
+            .items
+            .iter()
+            .find(|entry| entry.primary)
+            .ok_or("the calendar list has no primary calendar")?
+            .id,
+    );
+    Ok(Calendars(
+        list.items
+            .into_iter()
+            .map(|entry| {
+                let name = if entry.primary {
+                    account.primary()
+                } else {
+                    account.other(&entry.id)
+                };
+                (name, entry.id)
+            })
+            .collect(),
+    ))
 }
 
-/// The occurrences in `window` of the calendar `name` ([`calendars`] made it), or why they could
-/// not be read.
+/// The occurrences in `window` of the calendar `name` (one of `calendars`), or why they could not
+/// be read.
 ///
 /// # Errors
 /// Google or the host refuses a request, or an answer is not a list of events.
 pub fn occurrences(
     get: &mut Get<'_>,
-    table: &Table,
+    calendars: &Calendars,
     name: &str,
     window: Window,
     said: &mut dyn FnMut(String),
@@ -69,7 +101,10 @@ pub fn occurrences(
         #[serde(rename = "nextPageToken")]
         next: Option<String>,
     }
-    let id = table.id(name).ok_or("not a calendar of this plugin")?;
+    let id = calendars
+        .0
+        .get(name)
+        .ok_or("not a calendar of this account")?;
     let span = |at: NaiveDateTime| {
         utf8_percent_encode(&format!("{}", at.format(INSTANT)), NON_ALPHANUMERIC).to_string()
     };
@@ -226,5 +261,27 @@ impl Event {
             unnamed,
             status,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The names are a stored format: the core reads them back.
+    #[test]
+    fn calendars_are_named_as_the_core_names_them() {
+        let list = br#"{"items":[
+            {"id":"en.ada#holiday@group.v.calendar.example.test"},
+            {"id":"ada@example.test","primary":true}]}"#;
+        let mut get = |_: &str| Ok((200, list.to_vec()));
+        let found = calendars(&mut get, &Table::new("google")).unwrap();
+        assert_eq!(
+            found.names(),
+            [
+                "PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST",
+                "PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST_68724291",
+            ]
+        );
     }
 }

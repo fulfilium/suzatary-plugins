@@ -17,10 +17,14 @@ once, as cancelled, each one that left the calendar while still in the window) i
 left as the cursor had it, and the sync goes on; a calendar list it refuses ends the sync.
 
 The component takes its namespace from `table`, the name of the table the deployment runs it as:
-an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<calendar id>`, the table
-upper-cased, which is the only calendar name the host admits. The tables below are named `google`,
-so the calendars are `PLUGIN_GOOGLE_<calendar id>`; a table named `google2` reads a second account
-as `PLUGIN_GOOGLE2_<calendar id>`. An item's uid is the event's `iCalUID`, and its occurrence the original start of
+an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<FOLDER>` for the account's
+primary calendar and `PLUGIN_<TABLE>_<FOLDER>_<D>` for any other, the table upper-cased. `<FOLDER>`
+is the primary calendar's id, which is the account's address, as the core's Google reader makes it:
+`@` becomes `-at-` and `.` becomes `-`, then its ASCII letters are upper-cased and every character that is not
+an ASCII letter or digit becomes `_`; past 60 bytes it is the first 16 characters of that text's
+upper-case hex SHA-256. `<D>` is the first 8 characters of the upper-case hex SHA-256 of the
+calendar's id. The tables below are named `google`, so `ada@example.test` reads as
+`PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST`. A calendar list with no primary calendar ends the sync. An item's uid is the event's `iCalUID`, and its occurrence the original start of
 the instance, spelt as the iCal reader spells it. An event with no start, or an end that is not
 after its start, is left out and said. An attendee is named by Google's `displayName`, and
 `ics::item::names` counts the others, so no item names an address.

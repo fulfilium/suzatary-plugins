@@ -418,6 +418,7 @@ dependencies = [
  "rrule",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "wit-bindgen 0.62.0",
 ]

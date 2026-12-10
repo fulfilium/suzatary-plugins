@@ -71,11 +71,16 @@ mod guest {
             let calendars = read::calendars(&mut get, &table)?;
             let mut log = |line: String| drop(writeln!(std::io::stderr(), "{line}"));
             let mut read = |name: &str, window, said: &mut dyn FnMut(String)| {
-                read::occurrences(&mut get, &table, name, window, said)
+                read::occurrences(&mut get, &calendars, name, window, said)
             };
             let cursor = cursor.as_deref();
-            let learned =
-                ics::sync::sync_with(cursor, &calendars, now.naive_utc(), &mut read, &mut log);
+            let learned = ics::sync::sync_with(
+                cursor,
+                &calendars.names(),
+                now.naive_utc(),
+                &mut read,
+                &mut log,
+            );
             let items = learned
                 .items
                 .iter()
