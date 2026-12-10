@@ -6,6 +6,7 @@
 //! mailbox's history; a first routine pull lists the mailbox newest first until the listing is
 //! spent (see [`crate::cursor`]).
 
+use std::fmt;
 use std::num::NonZeroUsize;
 
 use base64::Engine as _;
@@ -102,8 +103,12 @@ pub struct Pulled {
 pub enum Failure {
     #[error("{what}: {why}")]
     Refused { what: &'static str, why: String },
-    #[error("{what}: Google answered {status}")]
-    Status { what: &'static str, status: u16 },
+    #[error("{what}: Google answered {status}{}", reason.as_ref().map_or_else(String::new, |word| format!(" ({word})")))]
+    Status {
+        what: &'static str,
+        status: u16,
+        reason: Option<Reason>,
+    },
     #[error("{what}: not the answer expected: {source}")]
     Unreadable {
         what: &'static str,
@@ -113,6 +118,63 @@ pub enum Failure {
     Encoding { id: String },
     #[error("printing the cursor: {0}")]
     Cursor(#[from] serde_json::Error),
+}
+
+/// The one word of Google's error body that names why it refused: a `reason` such as
+/// `userRateLimitExceeded`, or a `status` such as `PERMISSION_DENIED`. Letters, digits and
+/// underscores only, so none of the body's message text can reach a failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reason(String);
+
+impl TryFrom<String> for Reason {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+        if (1..=64).contains(&text.len()) && text.bytes().all(word) {
+            Ok(Self(text))
+        } else {
+            Err(format!("{text:?} is not a reason"))
+        }
+    }
+}
+
+impl fmt::Display for Reason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Google's error body: `{"error": {"status": .., "errors": [{"reason": ..}]}}`.
+#[derive(Deserialize)]
+struct Refusal {
+    error: Detail,
+}
+
+#[derive(Deserialize)]
+struct Detail {
+    status: Option<String>,
+    #[serde(default)]
+    errors: Vec<Cause>,
+}
+
+#[derive(Deserialize)]
+struct Cause {
+    reason: Option<String>,
+}
+
+impl Reason {
+    /// The first `reason` the body gives, else its `status`; none when the body is not Google's
+    /// error or holds no word.
+    fn of(body: &[u8]) -> Option<Self> {
+        let Refusal { error } = serde_json::from_slice(body).ok()?;
+        error
+            .errors
+            .into_iter()
+            .find_map(|cause| cause.reason)
+            .or(error.status)
+            .and_then(|word| Self::try_from(word).ok())
+    }
 }
 
 /// A message's id, which goes into a path: letters and digits only.
@@ -231,7 +293,11 @@ fn json<T: DeserializeOwned>(
     (status, body): (u16, Vec<u8>),
 ) -> Result<T, Failure> {
     if status != 200 {
-        return Err(Failure::Status { what, status });
+        return Err(Failure::Status {
+            what,
+            status,
+            reason: Reason::of(&body),
+        });
     }
     serde_json::from_slice(&body).map_err(|source| Failure::Unreadable { what, source })
 }
