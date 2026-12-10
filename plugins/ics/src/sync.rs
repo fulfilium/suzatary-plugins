@@ -31,8 +31,15 @@ struct Cursor {
     calendars: BTreeMap<String, Vec<Item>>,
 }
 
-/// Read every calendar in `calendars` from `cursor`, in a window from 7 days before today, so
-/// what a meeting left owed stays in view, to 60 after, a day of slack each side.
+/// Days before today's midnight that the window starts: the core's Google reader starts 7 days
+/// before now, so this covers it from any time of day.
+const DAYS_BEFORE: i64 = 8;
+/// Days after today's midnight that the window ends: the core's Google reader ends 90 days after
+/// now, so this covers it from any time of day.
+const DAYS_AFTER: i64 = 91;
+
+/// Read every calendar in `calendars` from `cursor`, in a window from 8 days before today's
+/// midnight, so what a meeting left owed stays in view, to 91 days after it.
 ///
 /// A cursor this plugin cannot read is read as none. A feed that cannot be read leaves its
 /// calendar as the cursor had it. A calendar the cursor holds and `calendars` no longer names
@@ -79,7 +86,10 @@ pub fn sync_with(
         None => BTreeMap::new(),
     };
     let midnight = now.date().and_time(NaiveTime::MIN);
-    let window = (midnight - Duration::days(8), midnight + Duration::days(61));
+    let window = (
+        midnight - Duration::days(DAYS_BEFORE),
+        midnight + Duration::days(DAYS_AFTER),
+    );
     let every: BTreeSet<String> = held.keys().chain(calendars).cloned().collect();
     let (mut items, mut kept) = (Vec::new(), BTreeMap::new());
     for name in every {
