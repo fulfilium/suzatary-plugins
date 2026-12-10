@@ -33,7 +33,10 @@ the mailbox from the day asked, and keeps the next page's token with that histor
 listing is spent, the cursor is `caught` at that id, and each later pull reads one page of
 `history.list` and moves to the last record taken, or, once the last page is spent, to the mailbox's own history
 id. Google answers 404 for a history id it no longer keeps: the pull then says so in `searched`
-and the cursor is `fresh` again, which the host's hash check makes harmless. See `src/cursor.rs`.
+and the cursor is `fresh` again, which the host's hash check makes harmless. Google's rate limit
+(a 429, or a 403 whose reason is `rateLimitExceeded` or `userRateLimitExceeded`) ends a pull with the
+messages read so far and the cursor after the last history record read whole (the cursor it was given
+when none was, so a listing page is read again from its start), and says so in `searched`. See `src/cursor.rs`.
 
 ## What a deployment writes
 
@@ -135,9 +138,10 @@ left. A message's `raw` is base64url in the answer's body. A tape holds invented
 |---|---|
 | `raw-message` | a first listing, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
 | `history-page` | a page of history with spam and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
-| `junk-refused` | Google's 401 for the spam sweep, which ends the pull |
+| `junk-refused` | Google's 401 for the spam sweep, and a 403 `insufficientPermissions`, which end the pull; the failure names the reason Google gives |
 | `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the first pull |
 | `backfill-pages` | a first listing that ends on a next page, one message gone before it was read, and the next pull that ends it |
+| `rate-limited` | a 403 `userRateLimitExceeded` on the second of two messages: the pull returns the first with a cursor at its record, and the next takes the second |
 | `history-window` | a page of three records of twenty messages: a pull takes whole records while they fit in its window of 50, and the next takes the rest |
 
 ## Develop
