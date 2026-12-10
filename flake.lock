@@ -165,21 +165,22 @@
         "flake-utils": "flake-utils",
         "nixpkgs": "nixpkgs",
         "prodrome": "prodrome",
+        "prosopon": "prosopon",
         "rust-overlay": "rust-overlay",
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1796645906,
-        "narHash": "sha256-bjF/JYkyM94BuBtb5iAmpMzdMP41i7J7hWlL19rC3oc=",
+        "lastModified": 1796854410,
+        "narHash": "sha256-tqcE4YhQXK2GJ7qPVhzQ0xsCsZyCPpH824efLVQMu6Q=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "83e0cd54f8e665a6bb4c666be9317c154ba6832b",
+        "rev": "b49481a72a36615b7b23679466703a1e4e68dd08",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "83e0cd54f8e665a6bb4c666be9317c154ba6832b",
+        "rev": "b49481a72a36615b7b23679466703a1e4e68dd08",
         "type": "github"
       }
     },
@@ -217,6 +218,36 @@
         "owner": "bmabsout",
         "repo": "typst-design",
         "rev": "79d9dbafcd6457f269c3cd8b6f88c0ac27e35851",
+        "type": "github"
+      }
+    },
+    "prosopon": {
+      "inputs": {
+        "crane": [
+          "suzatary-core",
+          "crane"
+        ],
+        "flake-utils": [
+          "suzatary-core",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "suzatary-core",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796811080,
+        "narHash": "sha256-FN0oUJ80KD/DJQmCbm0J4axDuZE+52S86g98WdkIrtw=",
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
         "type": "github"
       }
     }
