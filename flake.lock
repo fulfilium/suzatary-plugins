@@ -101,17 +101,47 @@
         ]
       },
       "locked": {
-        "lastModified": 1796325653,
-        "narHash": "sha256-tqqdNRDfBpJ8l6rRb2mH2GEAWDZsYHcmIe9vjdGrTeE=",
+        "lastModified": 1796739071,
+        "narHash": "sha256-U2b/f9oacioGZfczY0J54+XFTqKS4x1+4jTvdUh96uU=",
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "955b7440d463f2551ab98245aa81264cfa75130e",
+        "rev": "52e55909a9cee41e3d4f482af86a65abaa10a0b4",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "955b7440d463f2551ab98245aa81264cfa75130e",
+        "rev": "52e55909a9cee41e3d4f482af86a65abaa10a0b4",
+        "type": "github"
+      }
+    },
+    "prosopon": {
+      "inputs": {
+        "crane": [
+          "suzatary-core",
+          "crane"
+        ],
+        "flake-utils": [
+          "suzatary-core",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "suzatary-core",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796811080,
+        "narHash": "sha256-FN0oUJ80KD/DJQmCbm0J4axDuZE+52S86g98WdkIrtw=",
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "fulfilium",
+        "repo": "prosopon",
+        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
         "type": "github"
       }
     },
@@ -170,17 +200,17 @@
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1796883694,
-        "narHash": "sha256-JqZCZ4mxp02OwNyvBt2cCdWKTo6FZmr87OqHZJno1iI=",
+        "lastModified": 1796908946,
+        "narHash": "sha256-cibnA/zn5pL6azqQz+99OB/vR99gqIzpByfz1nkw6UQ=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "0dc383df453351c3ff7f57d4fabaa5e34c0d461f",
+        "rev": "fe25a69f147ec947cd627956ef4386d7fd827325",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "0dc383df453351c3ff7f57d4fabaa5e34c0d461f",
+        "rev": "fe25a69f147ec947cd627956ef4386d7fd827325",
         "type": "github"
       }
     },
@@ -218,36 +248,6 @@
         "owner": "bmabsout",
         "repo": "typst-design",
         "rev": "79d9dbafcd6457f269c3cd8b6f88c0ac27e35851",
-        "type": "github"
-      }
-    },
-    "prosopon": {
-      "inputs": {
-        "crane": [
-          "suzatary-core",
-          "crane"
-        ],
-        "flake-utils": [
-          "suzatary-core",
-          "flake-utils"
-        ],
-        "nixpkgs": [
-          "suzatary-core",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796811080,
-        "narHash": "sha256-FN0oUJ80KD/DJQmCbm0J4axDuZE+52S86g98WdkIrtw=",
-        "owner": "fulfilium",
-        "repo": "prosopon",
-        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "fulfilium",
-        "repo": "prosopon",
-        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
         "type": "github"
       }
     }

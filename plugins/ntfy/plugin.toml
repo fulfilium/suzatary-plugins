@@ -1,0 +1,6 @@
+# The ntfy bundle: one push object as one POST to a ntfy relay. It has no `[setup]`: the topic
+# travels in each push object, so no card asks for it, and a deployment's `[[plugins]]` table
+# declares the relay's origin and the headers (see README.md).
+name = "ntfy"
+component = "ntfy.wasm"
+schema = "ntfy.schema"

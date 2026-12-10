@@ -1,0 +1,4 @@
+# The FCM bundle: one push object as one FCM v1 message, sent with a service account's grant.
+name = "fcm"
+component = "fcm.wasm"
+schema = "fcm.schema"

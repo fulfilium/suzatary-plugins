@@ -22,7 +22,7 @@ mod guest {
     #[allow(clippy::same_length_and_capacity)]
     mod bindings {
         wit_bindgen::generate!({
-            path: "../../wit",
+            path: "../../wit/v0.6",
             world: "suzatary:plugin/mailbox@0.6.0",
         });
     }
