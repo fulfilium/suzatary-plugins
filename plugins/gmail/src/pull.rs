@@ -177,11 +177,34 @@ impl Reason {
     }
 }
 
-/// Why a request ended the pull: Google's refusal of the account, or its rate limit, which only
-/// ends the pull early.
+/// Why a request ended the pull: Google's refusal of the account, or its rate limit, which ends
+/// the pull early when it has read a message and is a failure when it has not.
 enum Halt {
     Failed(Failure),
-    RateLimited,
+    RateLimited(Limit),
+}
+
+/// Google's rate limit, as the [`Failure::Status`] it is when no message was read.
+struct Limit {
+    what: &'static str,
+    status: u16,
+    reason: Option<Reason>,
+}
+
+impl From<Limit> for Failure {
+    fn from(
+        Limit {
+            what,
+            status,
+            reason,
+        }: Limit,
+    ) -> Self {
+        Self::Status {
+            what,
+            status,
+            reason,
+        }
+    }
 }
 
 impl From<Failure> for Halt {
@@ -304,7 +327,8 @@ fn answer(
     get(path).map_err(|why| Failure::Refused { what, why })
 }
 
-/// A 429, or a 403 for a rate limit (Google answers a quota with either), is a [`Halt::RateLimited`].
+/// A 429, or a 403 for a rate limit (Google answers a quota with either), is a
+/// [`Halt::RateLimited`].
 fn json<T: DeserializeOwned>(
     what: &'static str,
     (status, body): (u16, Vec<u8>),
@@ -316,7 +340,11 @@ fn json<T: DeserializeOwned>(
             Some("rateLimitExceeded" | "userRateLimitExceeded")
         );
         return Err(if status == 429 || (status == 403 && quota) {
-            Halt::RateLimited
+            Halt::RateLimited(Limit {
+                what,
+                status,
+                reason,
+            })
         } else {
             Halt::Failed(Failure::Status {
                 what,
@@ -339,13 +367,12 @@ struct Found {
     stubs: Vec<Labelled>,
     /// The cursor once every stub is read.
     after: Cursor,
-    /// `(n, cursor)`: once the first `n` stubs are read, the cursor may be `cursor`. A pull that
-    /// stops early takes the last of these it has reached, and else keeps the cursor it was given.
+    /// `(n, cursor)`: once the first `n` stubs are read, the cursor may be `cursor`.
     steps: Vec<(usize, Cursor)>,
 }
 
 impl Found {
-    /// A listing: the cursor moves only when the whole page is read.
+    /// A page whose cursor moves only when every stub is read.
     fn page(stubs: Vec<Labelled>, after: Cursor) -> Self {
         Self {
             stubs,
@@ -354,6 +381,8 @@ impl Found {
         }
     }
 
+    /// The cursor once the first `read` stubs are read: `after` when that is all of them, else
+    /// the last step reached, and else the cursor the pull was given.
     fn cursor_after(self, read: usize, given: Cursor) -> Cursor {
         if read == self.stubs.len() {
             return self.after;
@@ -371,12 +400,13 @@ impl Found {
 /// A cursor that cannot be read starts again, which the host's hash check makes harmless, and
 /// says so in `searched`. A history id Gmail no longer keeps does the same.
 ///
-/// Google's rate limit ends the pull with the messages read so far and the cursor from which the
-/// next pull takes the rest, which is the cursor it was given when nothing was read.
+/// Google's rate limit after at least one message was read ends the pull with the messages read
+/// so far and the cursor from which the next pull takes the rest. Before that it is a failure,
+/// so that an empty answer means only that the ask is spent.
 ///
 /// # Errors
-/// Gmail or the host refuses a request other than for a rate limit or for a message gone, an
-/// answer is not what the API documents, or the cursor cannot be printed.
+/// Gmail or the host refuses a request, including a rate limit before any message was read; an
+/// answer is not what the API documents; or the cursor cannot be printed.
 pub fn pull(
     get: &mut dyn FnMut(&str) -> Fetched,
     ask: &Ask,
@@ -396,14 +426,7 @@ pub fn pull(
     let found = match locate(get, ask, held, window, &mut searched) {
         Ok(found) => found,
         Err(Halt::Failed(failure)) => return Err(failure),
-        Err(Halt::RateLimited) => {
-            searched.push(LIMITED.to_owned());
-            return Ok(Pulled {
-                messages: Vec::new(),
-                cursor: given.to_bytes()?,
-                searched,
-            });
-        }
+        Err(Halt::RateLimited(limit)) => return Err(limit.into()),
     };
     let mut messages = Vec::new();
     let mut read = 0;
@@ -429,7 +452,10 @@ pub fn pull(
                     });
                 }
                 Err(Halt::Failed(failure)) => return Err(failure),
-                Err(Halt::RateLimited) => {
+                Err(Halt::RateLimited(limit)) if messages.is_empty() => {
+                    return Err(limit.into());
+                }
+                Err(Halt::RateLimited(_)) => {
                     searched.push(LIMITED.to_owned());
                     break;
                 }
@@ -456,11 +482,16 @@ fn locate(
     Ok(match (ask, held) {
         (Ask::Routine(day), Cursor::Fresh) => {
             let history = history_now(get)?;
-            backfill(get, *day, history, None, window)?
+            backfill(get, *day, history, None, 0, window)?
         }
-        (Ask::Routine(day), Cursor::Backfill { history, page }) => {
-            backfill(get, *day, history, Some(&page), window)?
-        }
+        (
+            Ask::Routine(day),
+            Cursor::Backfill {
+                history,
+                page,
+                read,
+            },
+        ) => backfill(get, *day, history, page.as_deref(), read, window)?,
         (Ask::Routine(_), Cursor::Caught { history }) => follow(get, history, window, searched)?,
         (Ask::Older(terms), held) => {
             let q: Vec<String> = terms.iter().map(Term::text).collect();
@@ -474,22 +505,43 @@ fn locate(
     })
 }
 
-/// One page of the first listing, and the cursor after it: on the next page, or caught up with
-/// `history` when none is left.
+/// One page of the first listing without its first `read` ids, which an earlier pull read. The
+/// cursor stays on this page, after as many ids as are read, until all are; then it is on the next
+/// page, or caught up with `history` when none is left.
 fn backfill(
     get: &mut dyn FnMut(&str) -> Fetched,
     day: Day,
     history: HistoryId,
     page: Option<&str>,
+    read: usize,
     window: NonZeroUsize,
 ) -> Result<Found, Halt> {
     let scope = format!("q={}", encoded(&Term::Since(day).text()));
-    let (stubs, next) = list(get, &scope, page, window)?;
+    let (listed, next) = list(get, &scope, page, window)?;
+    let stubs: Vec<Labelled> = listed.into_iter().skip(read).collect();
     let after = match next {
-        Some(page) => Cursor::Backfill { history, page },
+        Some(next) => Cursor::Backfill {
+            history,
+            page: Some(next),
+            read: 0,
+        },
         None => Cursor::Caught { history },
     };
-    Ok(Found::page(stubs, after))
+    let steps = (1..stubs.len())
+        .map(|n| {
+            let cursor = Cursor::Backfill {
+                history,
+                page: page.map(str::to_owned),
+                read: read + n,
+            };
+            (n, cursor)
+        })
+        .collect();
+    Ok(Found {
+        stubs,
+        after,
+        steps,
+    })
 }
 
 fn history_now(get: &mut dyn FnMut(&str) -> Fetched) -> Result<HistoryId, Halt> {

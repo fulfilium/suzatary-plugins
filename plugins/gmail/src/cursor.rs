@@ -39,9 +39,14 @@ impl fmt::Display for HistoryId {
 pub enum Cursor {
     /// Nothing has been read.
     Fresh,
-    /// The listing is partly read: `page` is the next page of it, and `history` is where the
-    /// mailbox stood when it began.
-    Backfill { history: HistoryId, page: String },
+    /// The listing is partly read: `page` is the token of the page to read next (none for the
+    /// first page), `read` is how many of its ids have been read whole, and `history` is where
+    /// the mailbox stood when it began.
+    Backfill {
+        history: HistoryId,
+        page: Option<String>,
+        read: usize,
+    },
     /// Every change up to `history` has been returned.
     Caught { history: HistoryId },
 }
@@ -66,5 +71,25 @@ impl Cursor {
     /// Never in practice: a cursor is strings, which JSON prints.
     pub fn to_bytes(&self) -> Result<Vec<u8>, serde_json::Error> {
         serde_json::to_vec(self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_listing_cursor_is_stored_with_its_page_and_count() {
+        let cursor = Cursor::Backfill {
+            history: HistoryId(7),
+            page: Some("p2".to_owned()),
+            read: 3,
+        };
+        let bytes = cursor.to_bytes().unwrap();
+        assert_eq!(
+            String::from_utf8(bytes.clone()).unwrap(),
+            r#"{"state":"backfill","history":"7","page":"p2","read":3}"#
+        );
+        assert_eq!(Cursor::parse(&bytes).unwrap(), cursor);
     }
 }

@@ -1,6 +1,7 @@
-# Two new messages in the history, each in a record of its own, and Google's rate limit
-# (403 userRateLimitExceeded) on the second read. The pull returns the first message and its cursor
-# stops at that record; the next pull takes the second. Every name and address here is made up.
+# One listing page of three messages, and Google's rate limit (403 userRateLimitExceeded) on the
+# second read. The pull returns the first message and its cursor stays on the page after it; the
+# next pull lists the page again, skips the message read and takes the other two. Every name and
+# address here is made up.
 fixpoint = "last"
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
@@ -77,51 +78,41 @@ body = '{"emailAddress":"ada@example.test","historyId":"100"}'
 [[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
 status = 200
-body = '{"messages":[{"id":"x0","threadId":"t0"}]}'
+body = '{"messages":[{"id":"r1","threadId":"t1"},{"id":"r2","threadId":"t2"},{"id":"r3","threadId":"t3"}]}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/x0?format=raw"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r1?format=raw"
 status = 200
-body = '{"id":"x0","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IEhlbGxvCgpCZWZvcmUgdGhlIGhpc3RvcnkuCg"}'
+body = '{"id":"r1","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgcjEKCkJvZHkgb2YgTm90ZSByMS4K"}'
+
+[[answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r2?format=raw"
+status = 403
+body = '{"error":{"code":403,"message":"User-rate limit exceeded.","status":"PERMISSION_DENIED","errors":[{"reason":"userRateLimitExceeded"}]}}'
+
+[[answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r3?format=raw"
+status = 200
+body = '{"id":"r3","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgcjMKCkJvZHkgb2YgTm90ZSByMy4K"}'
 
 [[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=100&historyTypes=messageAdded&maxResults=50"
 status = 200
-body = '{"history":[{"id":"110","messagesAdded":[{"message":{"id":"m01","labelIds":["INBOX"]}}]},{"id":"120","messagesAdded":[{"message":{"id":"m02","labelIds":["INBOX"]}}]}],"historyId":"120"}'
+body = '{"historyId":"100"}'
 
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=110&historyTypes=messageAdded&maxResults=50"
-status = 200
-body = '{"history":[{"id":"120","messagesAdded":[{"message":{"id":"m02","labelIds":["INBOX"]}}]}],"historyId":"120"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=120&historyTypes=messageAdded&maxResults=50"
-status = 200
-body = '{"historyId":"120"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/m01?format=raw"
-status = 200
-body = '{"id":"m01","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgbTAxCgpNZXNzYWdlIG0wMS4K"}'
-
-[[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/m02?format=raw"
-status = 403
-body = '{"error":{"code":403,"message":"User-rate limit exceeded.","status":"PERMISSION_DENIED","errors":[{"reason":"userRateLimitExceeded"}]}}'
-
-# From nothing, the pull lists the mailbox and is then caught up with its history id.
+# From nothing, the pull lists the page and reads the first message; the second is rate limited.
 [[steps]]
 items = 1
 
-# The second message is rate limited: the first is taken, and the cursor stays at its record.
+# The next pull lists the page again, skips the first message and takes the other two.
 [[steps]]
-items = 1
-
-# The next pull follows the history from that record and takes the second message.
-[[steps]]
-items = 1
+items = 2
 
 [[steps.answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/m02?format=raw"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r2?format=raw"
 status = 200
-body = '{"id":"m02","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgbTAyCgpNZXNzYWdlIG0wMi4K"}'
+body = '{"id":"r2","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgcjIKCkJvZHkgb2YgTm90ZSByMi4K"}'
+
+# The listing is spent, so the next pull follows the history and finds nothing.
+[[steps]]
+items = 0
