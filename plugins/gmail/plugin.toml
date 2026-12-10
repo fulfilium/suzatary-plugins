@@ -1,6 +1,21 @@
-# The Gmail bundle: a mailbox over Google's REST API. Its reach, headers and grant are declared
-# by the deployment's `[[plugins]]` table, which README.md gives. The schema is the smallest, as
-# every mailbox's is.
+# The Gmail bundle: a mailbox over Google's REST API. Its reach, headers, grant and submission are
+# written into the deployment's `[[plugins]]` table by Settings, from the `[setup]` below; README.md
+# shows that table. The schema is the smallest, as every mailbox's is.
 name = "gmail"
 component = "gmail.wasm"
 schema = "gmail.schema"
+
+[setup]
+group = "mail"
+title = "a Google account"
+origins = ["https://gmail.googleapis.com"]
+params = [
+  { name = "address", kind = "address" },
+]
+steps = [
+  { oauth-client = "PLUGIN_GMAIL_GOOGLE", label = "its Google client", text = "In Google Cloud Console make an OAuth client of type Web application. Give it the redirect URI of this app's /api/oauth/callback, then paste its client ID and secret." },
+  { consent = "PLUGIN_GMAIL_GOOGLE", label = "read and send its mail", text = "Sign in with Google to let Suzatary read and send the mail.", purpose = ["read", "send"], parts = ["mail"], origin = "https://gmail.googleapis.com", paths = ["/gmail/v1/users/me/"], flow = { kind = "auth-code", authorize = "https://accounts.google.com/o/oauth2/v2/auth", token = "https://oauth2.googleapis.com/token", client-id = "PLUGIN_GMAIL_CLIENT_ID", client-secret = "PLUGIN_GMAIL_CLIENT_SECRET", extra = { access_type = "offline", prompt = "consent" }, parts = [
+    { name = "mail", sentence = "its mail (read and send)", scopes = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.labels", "https://www.googleapis.com/auth/gmail.modify"] },
+  ] } },
+]
+submission = { kind = "raw-post", url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", field = "raw", encoding = "base64url", grant = "PLUGIN_GMAIL_GOOGLE" }

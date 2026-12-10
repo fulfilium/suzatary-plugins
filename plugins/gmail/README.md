@@ -38,7 +38,7 @@ and the cursor is `fresh` again, which the host's hash check makes harmless. See
 ## What a deployment writes
 
 The bundle's `plugin.toml` names the component and the schema. What the component may reach is
-the deployment's `[[plugins]]` table:
+the deployment's `[[plugins]]` table. Settings writes this table from the bundle's `[setup]`:
 
 ```toml
 [[plugins]]
