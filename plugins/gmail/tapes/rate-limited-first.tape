@@ -1,7 +1,6 @@
 # The first message read is rate limited (403 userRateLimitExceeded): the pull has read nothing, so
 # it fails and names the reason, and does not answer an empty page that would look like a caught-up
 # mailbox. Every name and address here is made up.
-fixpoint = "last"
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
 headers = ["Accept"]
@@ -81,8 +80,13 @@ body = '{"messages":[{"id":"r1","threadId":"t1"}]}'
 
 [[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r1?format=raw"
-status = 403
-body = '{"error":{"code":403,"message":"User-rate limit exceeded.","status":"PERMISSION_DENIED","errors":[{"reason":"userRateLimitExceeded"}]}}'
+status = 200
+body = '{"id":"r1","labelIds":["INBOX"],"raw":"RnJvbTogYm9AZXhhbXBsZS50ZXN0ClRvOiBhZGFAZXhhbXBsZS50ZXN0ClN1YmplY3Q6IE5vdGUgcjEKCkJvZHkgb2YgTm90ZSByMS4K"}'
 
 [[steps]]
 fails = "Google answered 403 (userRateLimitExceeded)"
+
+[[steps.answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/r1?format=raw"
+status = 403
+body = '{"error":{"code":403,"message":"User-rate limit exceeded.","status":"PERMISSION_DENIED","errors":[{"reason":"userRateLimitExceeded"}]}}'
