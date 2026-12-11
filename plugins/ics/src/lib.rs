@@ -10,6 +10,7 @@
 
 mod attendee_name;
 mod event;
+pub mod insert;
 pub mod item;
 mod recurrence;
 pub mod rest;

@@ -1,0 +1,36 @@
+[package]
+name = "graphcalendar-insert"
+description = "Suzatary's Microsoft calendar insert plugin: a sink component that renders one event object as one event in the account's default calendar"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+publish = false
+
+# A plain library here, so the workspace's native build tests and lints the rendering like any
+# other crate. The component is this library built as a `cdylib` for wasm32-wasip2.
+[lib]
+name = "graphcalendar_insert"
+path = "src/lib.rs"
+
+[dependencies]
+chrono.workspace = true
+# The reader of the event object, which the Google insert sink shares.
+ics = { path = "../ics", default-features = false }
+serde_json.workspace = true
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+# The Prodrome's reader of a declared schema, to hold the object to the vendored event schema.
+prodrome_data.workspace = true
+prodrome_declared.workspace = true
+
+[lints]
+workspace = true
+
+# ONE TEST BINARY (`autotests = false` above): every file under `tests/` is a module of
+# `tests/all.rs`.
+[[test]]
+name = "all"
+path = "tests/all.rs"

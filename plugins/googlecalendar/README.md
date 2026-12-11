@@ -55,6 +55,31 @@ origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 ```
 
+The insert sink, `googlecalendar-insert`, is a bundle of its own, since a component is one world.
+Its table names the same grant for sending and declares no flow: the `gmail` table's flow and its
+`calendar` part (which already holds `calendar.events.owned`) are the sign-in.
+
+```toml
+[[plugins]]
+name = "googlecalendarinsert"
+from = "plugins:<commit>#googlecalendar-insert"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+reaches = "others"
+headers = ["Content-Type"]
+
+[[plugins.reach]]
+origin = "https://www.googleapis.com"
+paths = ["/calendar/v3/calendars/"]
+
+[[plugins.grants]]
+name = "PLUGIN_GMAIL_GOOGLE"
+purpose = ["send"]
+parts = ["calendar"]
+origin = "https://www.googleapis.com"
+paths = ["/calendar/v3/calendars/"]
+```
+
 The deployment's `gmail` table declares the flow, with a `mail` and a `calendar` part (see its README),
 so the account signs in once for both. The host asks for this part's scopes only, and refuses a
 sign-in whose kept grant lacks it; signing in again mends that.

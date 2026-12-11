@@ -1,12 +1,13 @@
 # suzatary-core's `app/wit/` as this directory vendors it: the WIT and the reading schemas.
 # `nix flake check` holds each file here to its digest below, and each digest to the same file at
 # the core commit below, which the flake's `suzatary-core` input pins.
-core = "55c3836a37dbfc312b495b071b94f30a5ad4af8a"
+core = "c67bf16afec1159cf3661eb25411ab228404a8ae"
 
 [sha256]
 "actor.wit" = "9c5f4f874acb05314c737ff35ad8c3337cec5a81ccbf87b6f4737f00ad08501b"
 "plugin.wit" = "7d49e7cc9250270dd2f7c41e514ec8edd30fb34886d58feda3bf39511ceb7691"
 "schemas/calendar.schema" = "71d06919a0112e1917770119830bb9e7d9873bd3c0a9ce208760a8f2fed3f868"
+"schemas/event.schema" = "42ba42ba14c8b9be95e46a0d238a337869a2703c52e524cefeb4e75e9130a5b9"
 "schemas/push.schema" = "dd052a22421b6ff433dc18dd6c07cbb851043f55d8ae386f9b67d0936c4f91bc"
 "schemas/weather.schema" = "9f7c642a54e799c897a5577cf6947ed40ff3d3e262b9ae10b976dcc02c0c1f29"
 "v0.4/plugin.wit" = "db71f7ed37b19157ab90f067f4975dbe4f6c3f7b2407d678a6932ec9aca38878"

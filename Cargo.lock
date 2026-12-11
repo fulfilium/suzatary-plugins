@@ -338,6 +338,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "googlecalendar-insert"
+version = "0.1.0"
+dependencies = [
+ "ics",
+ "prodrome-data",
+ "prodrome-declared",
+ "serde_json",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
 name = "graphcalendar"
 version = "0.1.0"
 dependencies = [
@@ -347,6 +358,18 @@ dependencies = [
  "prodrome-data",
  "prodrome-declared",
  "serde",
+ "serde_json",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
+name = "graphcalendar-insert"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ics",
+ "prodrome-data",
+ "prodrome-declared",
  "serde_json",
  "wit-bindgen 0.62.0",
 ]
