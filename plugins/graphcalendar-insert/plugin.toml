@@ -1,4 +1,4 @@
-# The Microsoft calendar insert bundle: one event object as one event in the signed-in account's
+# The Microsoft calendar insert bundle: one event object as one event in the signed-in account's default calendar.
 # The deployment's `[[plugins]]` table declares its reach, headers, grant and `reaches`, as
 # ../graphcalendar/README.md gives.
 name = "graphcalendarinsert"
