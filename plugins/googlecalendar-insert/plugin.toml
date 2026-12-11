@@ -1,0 +1,8 @@
+# The Google Calendar insert bundle: one event object as one insert into the signed-in account's
+# default calendar. It sends the event's attendees, so it reaches others. Its reach, headers and
+# grant are declared by the deployment's `[[plugins]]` table, which ../googlecalendar/README.md
+# gives.
+name = "googlecalendarinsert"
+component = "googlecalendar_insert.wasm"
+schema = "googlecalendar-insert.schema"
+reaches = "others"
