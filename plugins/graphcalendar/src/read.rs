@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://graph.microsoft.com";
 const SERVICE: &str = "Graph";
 
 /// The fields of an event this plugin reads, and so the only ones Graph sends.
-const SELECT: &str = "id,iCalUId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees";
+const SELECT: &str = "id,iCalUId,transactionId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees";
 
 /// The calendars the account lists, as the names its items are made under.
 ///
@@ -119,6 +119,9 @@ struct Event {
     /// it is on.
     #[serde(rename = "iCalUId")]
     uid: Option<String>,
+    /// The key an insert sink gave the event. It is the uid, so the read-back finds the insert.
+    #[serde(rename = "transactionId")]
+    transaction: Option<String>,
     subject: Option<String>,
     location: Option<Place>,
     start: Option<Stamp>,
@@ -292,8 +295,16 @@ impl Event {
             .and_then(|place| place.name.as_deref());
         Ok(Item {
             calendar: calendar.to_owned(),
-            uid: clipped(Some(self.uid.as_deref().unwrap_or(&self.id)), MAX_TEXT)
-                .unwrap_or_default(),
+            uid: clipped(
+                Some(
+                    self.transaction
+                        .as_deref()
+                        .or(self.uid.as_deref())
+                        .unwrap_or(&self.id),
+                ),
+                MAX_TEXT,
+            )
+            .unwrap_or_default(),
             occurrence: span.occurrence(original),
             title: clipped(self.subject.as_deref(), MAX_TEXT).unwrap_or_default(),
             when: span.when(),

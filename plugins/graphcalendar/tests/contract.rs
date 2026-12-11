@@ -10,7 +10,8 @@ use prodrome_declared::{Declaration, Declared};
 /// The calendar's reading schema, which `graphcalendar.schema` links to.
 const CALENDAR: &str = include_str!("../graphcalendar.schema");
 
-/// A timed event of a series, an all-day one and a cancelled one, as Graph answers them.
+/// A timed event of a series, an all-day one, a cancelled one and one an insert made, as Graph
+/// answers them.
 const EVENTS: &str = r#"{"value":[
   {"id":"a1","iCalUId":"choir@example.test","subject":"Choir practice","isAllDay":false,"isCancelled":false,
    "showAs":"busy","location":{"displayName":"Village hall"},"originalStart":"2026-12-02T18:00:00Z",
@@ -22,7 +23,10 @@ const EVENTS: &str = r#"{"value":[
    "end":{"dateTime":"2026-12-13T00:00:00.0000000","timeZone":"UTC"}},
   {"id":"a3","iCalUId":"dentist@example.test","subject":"Dentist","isCancelled":true,"showAs":"tentative",
    "start":{"dateTime":"2026-12-03T10:00:00.0000000","timeZone":"UTC"},
-   "end":{"dateTime":"2026-12-03T10:30:00.0000000","timeZone":"UTC"}}]}"#;
+   "end":{"dateTime":"2026-12-03T10:30:00.0000000","timeZone":"UTC"}},
+  {"id":"a4","iCalUId":"sync@example.test","transactionId":"ev-ada-1","subject":"Standup",
+   "start":{"dateTime":"2026-12-04T13:00:00.0000000","timeZone":"UTC"},
+   "end":{"dateTime":"2026-12-04T13:30:00.0000000","timeZone":"UTC"}}]}"#;
 
 /// Each event as the contract reads it: an event of the calendar's schema, under the name
 /// [`SCHEMA`], that prints back to its own bytes and says the plugin `microsoft` wrote it.
@@ -65,7 +69,18 @@ fn every_item_is_admitted_as_the_plugins_own() {
         &mut |line| panic!("left out: {line}"),
     )
     .expect("the events");
-    assert_eq!(items.len(), 3);
+    assert_eq!(items.len(), 4);
+    // An event an insert made is read under the insert's key, any other under its iCalUId.
+    let uids: Vec<&str> = items.iter().map(|item| item.uid.as_str()).collect();
+    assert_eq!(
+        uids,
+        [
+            "birthday@example.test",
+            "choir@example.test",
+            "dentist@example.test",
+            "ev-ada-1"
+        ]
+    );
     let at = item::at(window.0).expect("an instant the store holds");
     let events: Vec<Vec<u8>> = items.iter().map(|item| item.event(at, &table)).collect();
     admitted(&events).unwrap_or_else(|refused| panic!("{refused}"));

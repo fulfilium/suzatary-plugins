@@ -24,7 +24,7 @@ refuses ends the sync.
 The component takes its namespace from `table`, the name of the table the deployment runs it as:
 an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<calendar id>`, the table
 upper-cased, which is the only calendar name the host admits. The table below is named `microsoft`,
-so the calendars are `PLUGIN_MICROSOFT_<calendar id>`. An item's uid is the event's `iCalUId`, and its occurrence the
+so the calendars are `PLUGIN_MICROSOFT_<calendar id>`. An item's uid is the event's `transactionId` when it has one (the key `graphcalendar-insert` gave it, which the read-back finds the insert by), and its `iCalUId` otherwise, and its occurrence the
 `originalStart` of an occurrence of a series (the start of any other event), spelt as the iCal
 reader spells it. An all-day event keeps the dates of its start and end. `isCancelled` is
 `cancelled` and wins over the rest; `showAs = tentative` or a `responseStatus` of `tentativelyAccepted`
@@ -110,6 +110,7 @@ Graph's answer to each URL. A tape holds invented names and `example.test` addre
 |---|---|
 | `events-page` | one page of events: an occurrence of a series, a tentative event (`showAs`), one tentatively accepted (`responseStatus`), an all-day one and a cancelled one, with an event that has no start left out |
 | `events-next-page` | a page that ends in `@odata.nextLink`, and the page that link names |
+| `transaction-id` | an event with a `transactionId`, which is its uid, and one without |
 | `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the sync with "could not sign in" |
 | `calendar-refused` | a 403 for one calendar's events, which leaves that calendar as it was while the sync goes on |
 

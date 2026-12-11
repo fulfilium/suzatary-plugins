@@ -1,0 +1,46 @@
+# An event an insert made carries a `transactionId`, which the item takes as its uid; an event
+# without one keeps its `iCalUId`. Every name and address here is made up.
+at = "2026-11-30T09:00:00Z"
+origins = ["https://login.microsoftonline.com"]
+headers = ["Accept", "Prefer"]
+
+[[reach]]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[[grants]]
+name = "PLUGIN_MICROSOFT_CALENDAR"
+purpose = ["read"]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[grants.flow]
+kind = "device-code"
+device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
+token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+client-id = "example-client-id"
+scope = "https://graph.microsoft.com/Calendars.Read offline_access"
+
+[credentials]
+PLUGIN_MICROSOFT_CALENDAR = "example-refresh-token"
+
+[[answers]]
+url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+status = 200
+body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
+
+[[answers]]
+url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id&$top=100"
+status = 200
+body = '''{"value":[{"id":"AAMkAdaExample="}]}'''
+
+[[answers]]
+url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D03%2D01T00%3A00%3A00Z&$top=250&$select=id,iCalUId,transactionId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees"
+status = 200
+body = '''{"value":[
+  {"id":"made1","iCalUId":"sync@example.test","transactionId":"ev-ada-1","subject":"Standup","isAllDay":false,"showAs":"busy","start":{"dateTime":"2026-12-04T13:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-04T13:30:00.0000000","timeZone":"UTC"}},
+  {"id":"dentist1","iCalUId":"dentist@example.test","subject":"Dentist","isAllDay":false,"showAs":"busy","start":{"dateTime":"2026-12-03T10:00:00.0000000","timeZone":"UTC"},"end":{"dateTime":"2026-12-03T10:30:00.0000000","timeZone":"UTC"}}]}'''
+
+# One sync reads both events and learns each once.
+[[steps]]
+items = 2
