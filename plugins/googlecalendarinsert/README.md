@@ -1,4 +1,4 @@
-# googlecalendar-insert
+# googlecalendarinsert
 
 A `sink` component (contract 0.7) that renders one event object, `wit/schemas/event.schema` (which
 `googlecalendar-insert.schema` links to), as one insert into the signed-in Google account's default
@@ -39,5 +39,5 @@ kind of span. The words of a failure never quote the object.
 ## Develop
 
 `cargo test -p googlecalendar-insert` holds an object to the vendored event schema and the request
-it renders to its exact bytes. `nix build .#googlecalendar-insert` builds the bundle, and
-`nix run .#check -- plugins/googlecalendar-insert` holds it to the host's laws over its tapes.
+it renders to its exact bytes. `nix build .#googlecalendarinsert` builds the bundle, and
+`nix run .#check -- plugins/googlecalendarinsert` holds it to the host's laws over its tapes.

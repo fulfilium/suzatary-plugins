@@ -55,7 +55,7 @@
           fi
         '';
 
-        # One bundle: the crate `name` built as a component, beside its manifest, schema and tapes,
+        # One bundle: the crate its directory holds, built as a component, beside its manifest, schema and tapes,
         # in `$out/<name>/`. Its bytes are the same on every system. The vendored sources' store
         # path is spelt `/vendor`, and `rustc-same-host` fixes the crate hashes.
         built = name:
@@ -63,7 +63,7 @@
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
             inherit (manifest name) component schema;
             # Cargo names the artifact after the library, with `_` where the package has `-`.
-            artifact = lib.replaceStrings [ "-" ] [ "_" ] name;
+            artifact = lib.replaceStrings [ "-" ] [ "_" ] crate.name;
           in
           craneLib.mkCargoDerivation (common // {
             pname = name;
@@ -75,7 +75,7 @@
             RUSTFLAGS = "--remap-path-prefix=${cargoVendorDir}=/vendor";
             RUSTC_WRAPPER = rustc-same-host;
             buildPhaseCargoCommand = ''
-              cargo rustc --offline --frozen --release --target wasm32-wasip2 -p ${name} --crate-type cdylib
+              cargo rustc --offline --frozen --release --target wasm32-wasip2 -p ${crate.name} --crate-type cdylib
             '';
             installPhaseCommand = ''
               mkdir -p "$out/${name}"

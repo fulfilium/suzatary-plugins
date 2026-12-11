@@ -21,7 +21,7 @@ over its REST API, through a grant the host signs in with: each README gives the
 (reach, headers, grant) a deployment writes for it. `plugins/graphcalendar` reads a Microsoft
 account's calendars over Microsoft Graph the same way, through a device-code grant.
 `plugins/ntfy` and `plugins/fcm` are sinks: each renders one push object as one request, to the ntfy relay and to FCM.
-`plugins/googlecalendar-insert` and `plugins/graphcalendar-insert` are sinks too: each renders one event object as one insert into a Google account's default calendar and a Microsoft account's.
+`plugins/googlecalendarinsert` and `plugins/graphcalendarinsert` are sinks too: each renders one event object as one insert into a Google account's default calendar and a Microsoft account's.
 `plugins/microsoftmail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
 

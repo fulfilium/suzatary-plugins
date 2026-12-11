@@ -1,4 +1,4 @@
-# graphcalendar-insert
+# graphcalendarinsert
 
 A `sink` component (contract 0.7) that renders one event object, `wit/schemas/event.schema` (which
 `graphcalendar-insert.schema` links to), as one event in the signed-in Microsoft account's default
@@ -38,5 +38,5 @@ kind of span. The words of a failure never quote the object.
 ## Develop
 
 `cargo test -p graphcalendar-insert` holds an object to the vendored event schema and the request it
-renders to its exact bytes. `nix build .#graphcalendar-insert` builds the bundle, and
-`nix run .#check -- plugins/graphcalendar-insert` holds it to the host's laws over its tapes.
+renders to its exact bytes. `nix build .#graphcalendarinsert` builds the bundle, and
+`nix run .#check -- plugins/graphcalendarinsert` holds it to the host's laws over its tapes.
