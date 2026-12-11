@@ -55,14 +55,14 @@ origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 ```
 
-The insert sink, `googlecalendar-insert`, is a bundle of its own, since a component is one world.
+The insert sink, `googlecalendarinsert`, is a bundle of its own, since a component is one world.
 Its table names the same grant for sending and declares no flow: the `gmail` table's flow and its
 `calendar` part (which already holds `calendar.events.owned`) are the sign-in.
 
 ```toml
 [[plugins]]
 name = "googlecalendarinsert"
-from = "plugins:<commit>#googlecalendar-insert"
+from = "plugins:<commit>#googlecalendarinsert"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 reaches = "others"

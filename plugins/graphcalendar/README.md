@@ -24,7 +24,7 @@ refuses ends the sync.
 The component takes its namespace from `table`, the name of the table the deployment runs it as:
 an item's actor is that name, and its calendar is `PLUGIN_<TABLE>_<calendar id>`, the table
 upper-cased, which is the only calendar name the host admits. The table below is named `microsoft`,
-so the calendars are `PLUGIN_MICROSOFT_<calendar id>`. An item's uid is the event's `transactionId` when it has one (the key `graphcalendar-insert` gave it, which the read-back finds the insert by), and its `iCalUId` otherwise, and its occurrence the
+so the calendars are `PLUGIN_MICROSOFT_<calendar id>`. An item's uid is the event's `transactionId` when it has one (the key `graphcalendarinsert` gave it, which the read-back finds the insert by), and its `iCalUId` otherwise, and its occurrence the
 `originalStart` of an occurrence of a series (the start of any other event), spelt as the iCal
 reader spells it. An all-day event keeps the dates of its start and end. `isCancelled` is
 `cancelled` and wins over the rest; `showAs = tentative` or a `responseStatus` of `tentativelyAccepted`
@@ -70,14 +70,14 @@ client-id = "<the app's client id>"
 scope = "https://graph.microsoft.com/Calendars.ReadWrite offline_access"
 ```
 
-The insert sink, `graphcalendar-insert`, is a bundle of its own, since a component is one world.
+The insert sink, `graphcalendarinsert`, is a bundle of its own, since a component is one world.
 Its table names the same grant for sending and declares no flow, so the flow above is its sign-in:
 the scope is `Calendars.ReadWrite` for that reason, and this bundle still only reads.
 
 ```toml
 [[plugins]]
 name = "graphcalendarinsert"
-from = "plugins:<commit>#graphcalendar-insert"
+from = "plugins:<commit>#graphcalendarinsert"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 reaches = "others"
