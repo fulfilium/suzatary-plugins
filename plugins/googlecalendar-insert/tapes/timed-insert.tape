@@ -1,7 +1,8 @@
 # One timed event with a place and no guests: one insert, keyed by the event, with no
 # conference and no invitation. Every name here is made up.
 at = "2026-10-01T09:00:00Z"
-origins = ["https://oauth2.googleapis.com"]
+origins = ["https://login.example.test"]
+credentials = { PLUGIN_GMAIL_GOOGLE = "refresh-token" }
 headers = ["Content-Type"]
 
 [[reach]]
@@ -28,7 +29,7 @@ body = '{"end":{"dateTime":"2026-10-05T13:30:00Z"},"id":"ev-ada-1","location":"R
 Content-Type = "application/json"
 
 [[answers]]
-url = "https://oauth2.googleapis.com/token"
+url = "https://login.example.test/token"
 status = 200
 body = '{"access_token":"example-access-token","token_type":"Bearer","expires_in":3600}'
 

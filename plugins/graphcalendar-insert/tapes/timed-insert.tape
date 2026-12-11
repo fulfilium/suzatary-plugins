@@ -1,7 +1,8 @@
 # One timed event with a place and no guests: one POST of the event, keyed by its
 # `transactionId`, in UTC. Every name here is made up.
 at = "2026-10-01T09:00:00Z"
-origins = ["https://login.microsoftonline.com"]
+origins = ["https://login.example.test"]
+credentials = { PLUGIN_MICROSOFT_CALENDAR = "refresh-token" }
 headers = ["Content-Type"]
 
 [[reach]]
@@ -27,7 +28,7 @@ body = '{"end":{"dateTime":"2026-10-05T13:30:00","timeZone":"UTC"},"isAllDay":fa
 Content-Type = "application/json"
 
 [[answers]]
-url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+url = "https://login.example.test/token"
 status = 200
 body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
 

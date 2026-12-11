@@ -1,7 +1,8 @@
 # One all-day event with no place and no guests: the span's two days become `date`s, the end
 # the day after the last. Every name here is made up.
 at = "2026-10-01T09:00:00Z"
-origins = ["https://oauth2.googleapis.com"]
+origins = ["https://login.example.test"]
+credentials = { PLUGIN_GMAIL_GOOGLE = "refresh-token" }
 headers = ["Content-Type"]
 
 [[reach]]
@@ -28,7 +29,7 @@ body = '{"end":{"date":"2026-10-11"},"id":"ev-ada-2","start":{"date":"2026-10-09
 Content-Type = "application/json"
 
 [[answers]]
-url = "https://oauth2.googleapis.com/token"
+url = "https://login.example.test/token"
 status = 200
 body = '{"access_token":"example-access-token","token_type":"Bearer","expires_in":3600}'
 

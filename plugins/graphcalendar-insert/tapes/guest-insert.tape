@@ -2,7 +2,8 @@
 # here is made up.
 reaches = "others"
 at = "2026-10-01T09:00:00Z"
-origins = ["https://login.microsoftonline.com"]
+origins = ["https://login.example.test"]
+credentials = { PLUGIN_MICROSOFT_CALENDAR = "refresh-token" }
 headers = ["Content-Type"]
 
 [[reach]]
@@ -28,7 +29,7 @@ body = '{"attendees":[{"emailAddress":{"address":"ada@example.test"},"type":"req
 Content-Type = "application/json"
 
 [[answers]]
-url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+url = "https://login.example.test/token"
 status = 200
 body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
 
