@@ -14,16 +14,6 @@ purpose = ["send"]
 origin = "https://graph.microsoft.com"
 paths = ["/v1.0/me/"]
 
-[grants.flow]
-kind = "device-code"
-device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
-token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
-client-id = "example-client-id"
-scope = "https://graph.microsoft.com/Calendars.ReadWrite offline_access"
-
-[credentials]
-PLUGIN_MICROSOFT_CALENDAR = "example-refresh-token"
-
 [sink]
 object = "Inserted(event='ev-ada-2', at=datetime(2026, 10, 1, 9, 0, 0), actor='suzatary', title='Retreat', when='2026-10-09/2026-10-11', place='', attendees=())"
 

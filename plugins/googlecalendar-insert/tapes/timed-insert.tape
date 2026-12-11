@@ -15,30 +15,6 @@ parts = ["calendar"]
 origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/calendars/"]
 
-[grants.flow]
-kind = "auth-code"
-authorize = "https://accounts.google.com/o/oauth2/v2/auth"
-token = "https://oauth2.googleapis.com/token"
-client-id = "PLUGIN_GMAIL_CLIENT_ID"
-client-secret = "PLUGIN_GMAIL_CLIENT_SECRET"
-
-[grants.flow.extra]
-access_type = "offline"
-prompt = "consent"
-
-[[grants.flow.parts]]
-name = "calendar"
-sentence = "its calendars (view and edit)"
-scopes = [
-  "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/calendar.events.owned",
-]
-
-[credentials]
-PLUGIN_GMAIL_CLIENT_ID = "example-client-id"
-PLUGIN_GMAIL_CLIENT_SECRET = "example-client-secret"
-PLUGIN_GMAIL_GOOGLE = "calendar example-refresh-token"
-
 [sink]
 object = "Inserted(event='ev-ada-1', at=datetime(2026, 10, 1, 9, 0, 0), actor='suzatary', title='Standup', when='2026-10-05T13:00:00Z/2026-10-05T13:30:00Z', place='Room 1', attendees=())"
 

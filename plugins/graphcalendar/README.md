@@ -80,6 +80,7 @@ name = "graphcalendarinsert"
 from = "plugins:<commit>#graphcalendar-insert"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
+reaches = "others"
 headers = ["Content-Type"]
 
 [[plugins.reach]]

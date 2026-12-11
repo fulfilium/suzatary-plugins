@@ -21,8 +21,8 @@ and `when` into a timed span (two UTC instants, the end not before the start) or
 
 The `event` is the event's `id`, so Google refuses a second insert of the same object and writes
 no second event. The object holds no address of the calendar: the token signs as the account and
-the URL reaches that account's calendar alone. The manifest says `reaches = "others"`, because
-the attendees get an invitation.
+the URL reaches that account's calendar alone. The deployment's table says `reaches = "others"`, because the
+attendees get an invitation.
 
 The render fails, and sends nothing, when the bytes are not an inserted event or `when` is neither
 kind of span. The words of a failure never quote the object.

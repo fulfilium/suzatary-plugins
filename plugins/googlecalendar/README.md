@@ -65,6 +65,7 @@ name = "googlecalendarinsert"
 from = "plugins:<commit>#googlecalendar-insert"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
+reaches = "others"
 headers = ["Content-Type"]
 
 [[plugins.reach]]
