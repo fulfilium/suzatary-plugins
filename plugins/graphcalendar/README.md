@@ -67,7 +67,30 @@ kind = "device-code"
 device = "https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 token = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 client-id = "<the app's client id>"
-scope = "https://graph.microsoft.com/Calendars.Read offline_access"
+scope = "https://graph.microsoft.com/Calendars.ReadWrite offline_access"
+```
+
+The insert sink, `graphcalendar-insert`, is a bundle of its own, since a component is one world.
+Its table names the same grant for sending and declares no flow, so the flow above is its sign-in:
+the scope is `Calendars.ReadWrite` for that reason, and this bundle still only reads.
+
+```toml
+[[plugins]]
+name = "graphcalendarinsert"
+from = "plugins:<commit>#graphcalendar-insert"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+headers = ["Content-Type"]
+
+[[plugins.reach]]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
+
+[[plugins.grants]]
+name = "PLUGIN_MICROSOFT_CALENDAR"
+purpose = ["send"]
+origin = "https://graph.microsoft.com"
+paths = ["/v1.0/me/"]
 ```
 
 ## What contract 0.6 does not give it
