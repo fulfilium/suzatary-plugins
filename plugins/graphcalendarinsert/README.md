@@ -1,6 +1,6 @@
 # graphcalendarinsert
 
-A `sink` component (contract 0.7) that renders one event object, `wit/schemas/event.schema` (which
+A `sink` component (contract 0.8) that renders one event object, `wit/schemas/event.schema` (which
 `graphcalendar-insert.schema` links to), as one event in the signed-in Microsoft account's default
 calendar. Its table is written beside the reader's, in [`../graphcalendar/README.md`](../graphcalendar/README.md).
 
