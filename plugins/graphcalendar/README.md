@@ -9,7 +9,11 @@ writes no event.
 
 ## The sync
 
-`read::calendars` lists the account's calendars (`/v1.0/me/calendars`). `read::occurrences` reads
+`read::calendars` lists the account's calendars (`/v1.0/me/calendars`) and keeps the ones whose
+`owner.address` is the owner of the default calendar, which is the account's address. A calendar
+another person shared is not read, since what the account attends there is also on a calendar it
+owns. An occurrence the account declined (`responseStatus.response` `declined`) is left out; one it
+has not answered is read. `read::occurrences` reads
 one calendar's `calendarView` over the window, 250 to a page, at most 8 pages, so Graph expands
 each recurring event and no rule is read here. A page that ends in `@odata.nextLink` is followed
 only if the link is on `https://graph.microsoft.com`. The request asks for times in UTC

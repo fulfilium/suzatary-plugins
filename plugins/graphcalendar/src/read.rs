@@ -18,23 +18,42 @@ const SERVICE: &str = "Graph";
 /// The fields of an event this plugin reads, and so the only ones Graph sends.
 const SELECT: &str = "id,iCalUId,transactionId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees";
 
-/// The calendars the account lists, as the names its items are made under.
+/// The calendars the account owns, as the names its items are made under. The account's address is
+/// the owner of its default calendar; a calendar another person shared with the account has
+/// another owner and is not read, since what the account attends there is also on a calendar it
+/// owns.
 ///
 /// # Errors
 /// Graph or the host refuses a request, an answer is not a calendar list, or the list is longer
-/// than [`ics::rest::MAX_PAGES`] pages.
+/// than [`ics::rest::MAX_PAGES`] pages, or the list has no default calendar.
 pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String> {
     #[derive(Deserialize)]
     struct Entry {
         id: String,
+        owner: Option<Owner>,
+        #[serde(rename = "isDefaultCalendar", default)]
+        default: bool,
     }
-    let first = "/v1.0/me/calendars?$select=id&$top=100".to_owned();
+    #[derive(Deserialize)]
+    struct Owner {
+        address: Option<String>,
+    }
+    let first = "/v1.0/me/calendars?$select=id,owner,isDefaultCalendar&$top=100".to_owned();
     let (entries, reached) = paged(get, SERVICE, first, |body| page(body, |entry: Entry| entry))?;
     match reached {
-        Reached::End => Ok(entries
-            .into_iter()
-            .map(|entry| table.calendar(&entry.id))
-            .collect()),
+        Reached::End => {
+            let owner = |entry: &Entry| entry.owner.as_ref()?.address.clone();
+            let account = entries
+                .iter()
+                .find(|entry| entry.default)
+                .and_then(owner)
+                .ok_or("the calendar list has no default calendar with an owner")?;
+            Ok(entries
+                .iter()
+                .filter(|entry| owner(entry).is_some_and(|it| it.eq_ignore_ascii_case(&account)))
+                .map(|entry| table.calendar(&entry.id))
+                .collect())
+        }
         Reached::Limit => Err("the account lists more calendars than are read".to_owned()),
     }
 }
@@ -63,7 +82,7 @@ pub fn occurrences(
     );
     let (events, reached) = paged(get, SERVICE, first, |body| page(body, |event: Event| event))?;
     let mut found: BTreeMap<(String, String), Item> = BTreeMap::new();
-    for event in events {
+    for event in events.into_iter().filter(|event| !event.declined()) {
         match event.item(name) {
             Ok(item) => {
                 found.insert((item.uid.clone(), item.occurrence.clone()), item);
@@ -167,7 +186,8 @@ enum ShowAs {
     Otherwise,
 }
 
-/// The account's own answer to the invitation: only a tentative one changes the item.
+/// The account's own answer to the invitation: a tentative one changes the item, and a declined
+/// one leaves the event out.
 #[derive(Debug, Deserialize)]
 struct Response {
     response: Option<Answer>,
@@ -177,6 +197,7 @@ struct Response {
 #[serde(rename_all = "camelCase")]
 enum Answer {
     TentativelyAccepted,
+    Declined,
     #[serde(other)]
     Otherwise,
 }
@@ -244,6 +265,14 @@ impl Span {
 }
 
 impl Event {
+    /// Whether the account declined the event: it is not the account's to act on.
+    fn declined(&self) -> bool {
+        matches!(
+            self.response.as_ref().and_then(|status| status.response),
+            Some(Answer::Declined)
+        )
+    }
+
     /// The item for `calendar`, or why the event is left out.
     fn item(&self, calendar: &str) -> Result<Item, String> {
         let (Some(start), Some(end)) = (&self.start, &self.end) else {

@@ -8,9 +8,14 @@ names the grant and never holds a token.
 
 ## The sync
 
-`read::calendars` lists the account's calendars (`calendarList`, readable ones). `read::occurrences`
+`read::calendars` lists the account's calendars (`calendarList`) and keeps the ones it owns
+(`accessRole` `owner`) and Google's public ones (an id ending `@group.v.calendar.google.com`:
+holidays, contacts' birthdays). A calendar another person shared is not read, since what the account
+attends there is also on a calendar it owns. `read::occurrences`
 reads one calendar's events in the window, 250 to a page, at most 8 pages, with `singleEvents=true`
-so Google expands each recurring event and no rule is read here. What the cursor keeps (each
+so Google expands each recurring event and no rule is read here. An occurrence the account declined
+(its attendee, `self`, has `responseStatus` `declined`) is left out; one it has not answered is read.
+What the cursor keeps (each
 calendar's occurrences in the window) and what counts as learned (new or changed occurrences, and
 once, as cancelled, each one that left the calendar while still in the window) is
 `ics::sync::sync_with`, the same code that reads a secret iCal link. A calendar Google refuses is
