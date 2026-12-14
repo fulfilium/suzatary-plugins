@@ -5,7 +5,7 @@ core = "817be33991bd4c379c12ce35bd2c1805531e2576"
 
 [sha256]
 "actor.wit" = "9c5f4f874acb05314c737ff35ad8c3337cec5a81ccbf87b6f4737f00ad08501b"
-"plugin.wit" = "7d49e7cc9250270dd2f7c41e514ec8edd30fb34886d58feda3bf39511ceb7691"
+"plugin.wit" = "a3aff66a275640c446c699cd9a9fb75a0ad906f17afd121fd0ba96c5f1fb531b"
 "schemas/calendar.schema" = "71d06919a0112e1917770119830bb9e7d9873bd3c0a9ce208760a8f2fed3f868"
 "schemas/event.schema" = "42ba42ba14c8b9be95e46a0d238a337869a2703c52e524cefeb4e75e9130a5b9"
 "schemas/push.schema" = "dd052a22421b6ff433dc18dd6c07cbb851043f55d8ae386f9b67d0936c4f91bc"

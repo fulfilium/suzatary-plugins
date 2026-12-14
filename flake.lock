@@ -94,24 +94,20 @@
         "nixpkgs": [
           "suzatary-core",
           "nixpkgs"
-        ],
-        "typst-design": [
-          "suzatary-core",
-          "typst-design"
         ]
       },
       "locked": {
-        "lastModified": 1796997058,
-        "narHash": "sha256-cLDiqCuNHuI/f/4Aq1S8cPLjxajtGJa8uIhfaEXg34Q=",
+        "lastModified": 1797219659,
+        "narHash": "sha256-+umSneMXCRb4oBlv6CPtUVn3xQLpHUKWH/DEzehjo8U=",
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "94201236e7a07b5b957db02400ef3fcb33caa644",
+        "rev": "099331d2485071ba453422d8d9c5092af4e69e0e",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "94201236e7a07b5b957db02400ef3fcb33caa644",
+        "rev": "099331d2485071ba453422d8d9c5092af4e69e0e",
         "type": "github"
       }
     },
@@ -131,17 +127,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796811080,
-        "narHash": "sha256-FN0oUJ80KD/DJQmCbm0J4axDuZE+52S86g98WdkIrtw=",
+        "lastModified": 1797150359,
+        "narHash": "sha256-nS4y4x++jfqyaoackZKxPM3GM31xOSVq40Z7AMxGWCk=",
         "owner": "fulfilium",
         "repo": "prosopon",
-        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
+        "rev": "1e636dd07e98c44f4382e426849d5546a42a8baf",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "prosopon",
-        "rev": "8db75019b2e0923f1dc16462d60389ce6a113eb7",
+        "rev": "1e636dd07e98c44f4382e426849d5546a42a8baf",
         "type": "github"
       }
     },
@@ -200,17 +196,17 @@
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1797010385,
-        "narHash": "sha256-X2X2/m6iCarTcciAjO3RpVGdpbcLil7FB2CXYVe2y3Q=",
+        "lastModified": 1797235587,
+        "narHash": "sha256-0RIl69+sTFEFDt9z/I4e5mncu9DDDehzFCECAUFR1EU=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "c67bf16afec1159cf3661eb25411ab228404a8ae",
+        "rev": "817be33991bd4c379c12ce35bd2c1805531e2576",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "c67bf16afec1159cf3661eb25411ab228404a8ae",
+        "rev": "817be33991bd4c379c12ce35bd2c1805531e2576",
         "type": "github"
       }
     },
