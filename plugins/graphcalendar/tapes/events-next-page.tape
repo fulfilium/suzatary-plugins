@@ -30,9 +30,9 @@ status = 200
 body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
 
 [[answers]]
-url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id&$top=100"
+url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id,owner,isDefaultCalendar&$top=100"
 status = 200
-body = '''{"value":[{"id":"AAMkAdaExample="}]}'''
+body = '''{"value":[{"id":"AAMkAdaExample=","owner":{"name":"Ada","address":"ada@example.test"},"isDefaultCalendar":true}]}'''
 
 [[answers]]
 url = "https://graph.microsoft.com/v1.0/me/calendars/AAMkAdaExample%3D/calendarView?startDateTime=2026%2D11%2D22T00%3A00%3A00Z&endDateTime=2027%2D03%2D01T00%3A00%3A00Z&$top=250&$select=id,iCalUId,transactionId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees"
