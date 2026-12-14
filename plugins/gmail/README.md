@@ -1,6 +1,6 @@
 # gmail
 
-A `mailbox` component (contract 0.6) that pulls a Gmail account over Google's REST API and
+A `mailbox` component (contract 0.8) that pulls a Gmail account over Google's REST API and
 returns each message as the bytes Google sent (`format=raw`). The host signs in with the
 deployment's `google` grant and attaches the token to each request, so the component names the
 grant and never holds a token.
@@ -118,7 +118,7 @@ Sending is the host's: the `[plugins.submission]` above posts the message to Gma
 in the field `raw`, base64url, under this grant, which is declared in this table and is for `send`.
 The component has no code for it, so no tape does either.
 
-## What contract 0.6 does not give it
+## What contract 0.8 does not give it
 
 - **A name for each file.** A `message` is `{leaf, seen, raw}`. The plugin cannot name a file by
   its Gmail id, as lieer does, and it cannot see which files the maildir holds, so it cannot skip
