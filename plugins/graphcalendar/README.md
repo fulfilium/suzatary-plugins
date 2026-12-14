@@ -1,6 +1,6 @@
 # graphcalendar
 
-A `source` component (contract 0.6) that reads each calendar of a Microsoft account over
+A `source` component (contract 0.8) that reads each calendar of a Microsoft account over
 Microsoft Graph and emits one event of the calendar's reading schema
 (`wit/schemas/calendar.schema`, which `graphcalendar.schema` links to) per occurrence in a window
 around today. The host signs in with the deployment's `microsoft` calendar grant and attaches the
@@ -94,7 +94,7 @@ origin = "https://graph.microsoft.com"
 paths = ["/v1.0/me/"]
 ```
 
-## What contract 0.6 does not give it
+## What contract 0.8 does not give it
 
 - **A path that is not a prefix.** The reach cannot name `/v1.0/me/calendars` alone, so it covers
   all of `/v1.0/me/`, and the `Calendars.Read` scope is what keeps the plugin out of the mail.
