@@ -21,7 +21,12 @@ pub type Get<'g> = dyn FnMut(&str) -> Fetched + 'g;
 /// emits, as the iCal feed's reader bounds them.
 const MAX_PAGES: usize = 8;
 
-/// The calendars the account lists: each one's name, as its items are made under, and Google's id.
+/// The ids of Google's public calendars (holidays, contacts' birthdays) end in this. No person's
+/// entries are on them, so they are read though the account does not own them.
+const PUBLIC_SUFFIX: &str = "@group.v.calendar.google.com";
+
+/// The calendars the account lists and reads: each one's name, as its items are made under, and
+/// Google's id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Calendars(BTreeMap<String, String>);
 
@@ -33,8 +38,9 @@ impl Calendars {
     }
 }
 
-/// The calendars the account lists, named under `table` from the account's primary calendar,
-/// whose id is the account's address.
+/// The calendars the account owns, and Google's public ones, named under `table` from the account's
+/// primary calendar, whose id is the account's address. A calendar another person shared with the
+/// account is not read: what the account attends there is also on a calendar it owns.
 ///
 /// # Errors
 /// Google or the host refuses the request, its answer is not a calendar list, or the list has no
@@ -52,6 +58,15 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> 
         id: String,
         #[serde(default)]
         primary: bool,
+        #[serde(rename = "accessRole")]
+        role: Role,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    enum Role {
+        Owner,
+        #[serde(other)]
+        Otherwise,
     }
     let list: List = json(get(
         "/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250",
@@ -70,6 +85,7 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> 
     Ok(Calendars(
         list.items
             .into_iter()
+            .filter(|entry| matches!(entry.role, Role::Owner) || entry.id.ends_with(PUBLIC_SUFFIX))
             .map(|entry| {
                 let name = if entry.primary {
                     account.primary()
@@ -120,6 +136,9 @@ pub fn occurrences(
     for _ in 0..MAX_PAGES {
         let events: Events = json(get(&format!("{base}{page}"))?)?;
         for event in events.items {
+            if event.declined() {
+                continue;
+            }
             match event.item(name) {
                 Ok(item) => {
                     found.insert((item.uid.clone(), item.occurrence.clone()), item);
@@ -153,7 +172,7 @@ fn json<T: serde::de::DeserializeOwned>((status, body): (u16, Vec<u8>)) -> Resul
 /// The fields of an events page that [`Event`] and `Events` decode, in Google's `fields` syntax.
 /// Without it Google sends every field of every event, and a page of events with large bodies
 /// exceeds the host's cap on an answer.
-const EVENT_FIELDS: &str = "items(id,iCalUID,status,summary,location,start(date,dateTime),end(date,dateTime),originalStartTime(date,dateTime),attendees(displayName)),nextPageToken";
+const EVENT_FIELDS: &str = "items(id,iCalUID,status,summary,location,start(date,dateTime),end(date,dateTime),originalStartTime(date,dateTime),attendees(displayName,self,responseStatus)),nextPageToken";
 
 /// One event as Google spells it.
 #[derive(Debug, Deserialize)]
@@ -177,6 +196,19 @@ struct Event {
 struct Guest {
     #[serde(rename = "displayName")]
     name: Option<String>,
+    /// Whether this guest is the account.
+    #[serde(rename = "self", default)]
+    own: bool,
+    #[serde(rename = "responseStatus")]
+    response: Option<Answer>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Answer {
+    Declined,
+    #[serde(other)]
+    Otherwise,
 }
 
 /// A start or an end: an instant, or a whole day.
@@ -222,6 +254,13 @@ impl Moment {
 }
 
 impl Event {
+    /// Whether the account declined the event: it is not the account's to act on.
+    fn declined(&self) -> bool {
+        self.attendees
+            .iter()
+            .any(|guest| guest.own && matches!(guest.response, Some(Answer::Declined)))
+    }
+
     /// The item for `calendar`, or why the event is left out.
     fn item(&self, calendar: &str) -> Result<Item, String> {
         let (Some(start), Some(end)) = (self.start, self.end) else {
@@ -272,8 +311,8 @@ mod tests {
     #[test]
     fn calendars_are_named_as_the_core_names_them() {
         let list = br#"{"items":[
-            {"id":"en.ada#holiday@group.v.calendar.example.test"},
-            {"id":"ada@example.test","primary":true}]}"#;
+            {"id":"en.ada#holiday@group.v.calendar.example.test","accessRole":"owner"},
+            {"id":"ada@example.test","primary":true,"accessRole":"owner"}]}"#;
         let mut get = |_: &str| Ok((200, list.to_vec()));
         let found = calendars(&mut get, &Table::new("google")).unwrap();
         assert_eq!(
