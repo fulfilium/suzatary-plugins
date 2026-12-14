@@ -1,7 +1,7 @@
 # suzatary-core's `app/wit/` as this directory vendors it: the WIT and the reading schemas.
 # `nix flake check` holds each file here to its digest below, and each digest to the same file at
 # the core commit below, which the flake's `suzatary-core` input pins.
-core = "c67bf16afec1159cf3661eb25411ab228404a8ae"
+core = "817be33991bd4c379c12ce35bd2c1805531e2576"
 
 [sha256]
 "actor.wit" = "9c5f4f874acb05314c737ff35ad8c3337cec5a81ccbf87b6f4737f00ad08501b"
