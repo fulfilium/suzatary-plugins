@@ -2,7 +2,7 @@
 //! one event of the weather store's reading schema, `wit/schemas/weather.schema`, per sync: today's
 //! range and hourly slots, under the key `city/day`.
 //!
-//! The city is the label of the one credential its manifest declares (`PLUGIN_WEATHER_*`), whose
+//! The city is the label of the one credential its manifest declares (`PLUGIN_<TABLE>_*`), whose
 //! value is the feed's address, so the host makes the request. `guest` is the one module that
 //! touches the component model; the rest is plain Rust tested natively.
 
@@ -22,8 +22,8 @@ mod guest {
     #[allow(clippy::same_length_and_capacity)]
     mod bindings {
         wit_bindgen::generate!({
-            path: "../../wit/v0.6",
-            world: "suzatary:plugin/source@0.6.0",
+            path: "../../wit",
+            world: "suzatary:plugin/source@0.8.0",
         });
     }
 
@@ -34,7 +34,11 @@ mod guest {
 
     impl Guest for Weather {
         /// The cursor is empty: each sync learns the forecast as it now stands.
-        fn sync(_cursor: Option<Vec<u8>>, credentials: Vec<String>) -> Result<Synced, String> {
+        fn sync(
+            _cursor: Option<Vec<u8>>,
+            credentials: Vec<String>,
+            table: String,
+        ) -> Result<Synced, String> {
             let now = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now());
             let mut get = |name: &str| {
                 let target = Target::Credential(name.to_owned());
@@ -44,7 +48,7 @@ mod guest {
                 });
                 answer.map(|response| (response.status, response.body))
             };
-            let event = crate::sync::sync(&credentials, now.naive_utc(), &mut get)?;
+            let event = crate::sync::sync(&table, &credentials, now.naive_utc(), &mut get)?;
             Ok(Synced {
                 items: vec![event],
                 cursor: Vec::new(),

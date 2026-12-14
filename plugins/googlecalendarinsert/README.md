@@ -1,6 +1,6 @@
 # googlecalendarinsert
 
-A `sink` component (contract 0.7) that renders one event object, `wit/schemas/event.schema` (which
+A `sink` component (contract 0.8) that renders one event object, `wit/schemas/event.schema` (which
 `googlecalendar-insert.schema` links to), as one insert into the signed-in Google account's default
 calendar. Its table is written beside the reader's, in [`../googlecalendar/README.md`](../googlecalendar/README.md).
 

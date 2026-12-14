@@ -1,6 +1,6 @@
 # fcm
 
-A `sink` component (contract 0.7) that renders one push object, `wit/schemas/push.schema` (which
+A `sink` component (contract 0.8) that renders one push object, `wit/schemas/push.schema` (which
 `fcm.schema` links to), as one FCM v1 message.
 
 ## The render

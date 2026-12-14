@@ -1,6 +1,6 @@
 # googlecalendar
 
-A `source` component (contract 0.6) that reads each calendar of a Google account over Google's
+A `source` component (contract 0.8) that reads each calendar of a Google account over Google's
 REST API and emits one event of the calendar's reading schema (`wit/schemas/calendar.schema`,
 which `googlecalendar.schema` links to) per occurrence in a window around today. The host signs
 in with the deployment's `google` grant and attaches the token to each request, so the component
@@ -88,7 +88,7 @@ The prefix `/calendar/v3/calendars/` covers every calendar's events, and also it
 reads, which the manifest cannot narrow in the middle of a path; the scopes bound what Google
 answers.
 
-## What contract 0.6 does not give it
+## What contract 0.8 does not give it
 
 - **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot
   offer this bundle's grant; the table above is what a deployment writes by hand.

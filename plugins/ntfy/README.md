@@ -1,6 +1,6 @@
 # ntfy
 
-A `sink` component (contract 0.7) that renders one push object, `wit/schemas/push.schema` (which
+A `sink` component (contract 0.8) that renders one push object, `wit/schemas/push.schema` (which
 `ntfy.schema` links to), as one POST to a ntfy relay.
 
 ## The render

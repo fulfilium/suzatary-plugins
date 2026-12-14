@@ -1,6 +1,6 @@
 # weather
 
-A `source` component (contract 0.6) that reads one city's forecast from wttr.in and learns one
+A `source` component (contract 0.8) that reads one city's forecast from wttr.in and learns one
 event of the weather store's reading schema (`wit/schemas/weather.schema`, which `weather.schema`
 links to) per sync: today's low and high, and each three-hourly slot's hour, temperature, chance
 of rain, precipitation and words for the sky.
@@ -17,13 +17,14 @@ with a 2xx status, or the answer is not a forecast: no first day, or a missing o
 
 ## What the city is
 
-Contract 0.6 hands a plugin no settings, only the names of its credentials. So the city is the
-label of the one credential, `PLUGIN_WEATHER_<LABEL>`, and the credential's value is the address
+Contract 0.8 hands a plugin no settings, only the names of its credentials and the table's name.
+So the city is the label of the one credential, `PLUGIN_<TABLE>_<LABEL>` (`PLUGIN_WEATHER_<LABEL>`
+when the table is `weather`), and the credential's value is the address
 `https://wttr.in/<city>?format=j1`, with `%20` for each space. The host keeps a label in upper
 case with `_` for each space, so the plugin spells the city by capitalising each word: `ADA_TOWN`
 is `Ada Town`. Core reads the store by the exact text of the instance's city, so a city that is not
 spelt in capitalised words (`Newcastle upon Tyne`) is not found; a setting the host passed to a
-plugin would remove this. The actor of every event is `weather`.
+plugin would remove this. The actor of every event is the table.
 
 ## Tapes
 
