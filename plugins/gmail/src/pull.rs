@@ -285,6 +285,27 @@ struct Whole {
     raw: String,
 }
 
+/// What the host answers a request whose body passes its cap on an answer.
+const LOST: &str = "lost";
+
+/// The largest message, in bytes, whose raw answer fits under the host's 8 MiB cap: base64 makes
+/// it a third larger.
+const CARRIED: u64 = 6 * 1024 * 1024;
+
+/// A message read with `format=minimal`: its size and nothing else.
+#[derive(Deserialize)]
+struct Minimal {
+    #[serde(rename = "sizeEstimate")]
+    size: u64,
+}
+
+/// What reading one message came to.
+enum Read {
+    Whole(Whole),
+    Gone,
+    Oversized(u64),
+}
+
 /// Gmail encodes a message in base64url, and has been seen to pad it and not to.
 const BASE64URL: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
@@ -432,34 +453,57 @@ pub fn pull(
     let mut read = 0;
     for stub in &found.stubs {
         let id = &stub.id;
-        match answer(
-            get,
-            "reading a message",
-            &format!("{API}/messages/{}?format=raw", id.0),
-        )? {
-            (404, _) => searched.push(format!("message {}: gone before it was read", id.0)),
-            fetched => match json::<Whole>("reading a message", fetched) {
-                Ok(whole) => {
-                    let raw = BASE64URL
-                        .decode(&whole.raw)
-                        .map_err(|_| Failure::Encoding {
-                            id: whole.id.0.clone(),
-                        })?;
-                    messages.push(Message {
-                        leaf: leaf(&whole.labels),
-                        seen: ask.seen(&whole.labels),
-                        raw,
-                    });
-                }
-                Err(Halt::Failed(failure)) => return Err(failure),
-                Err(Halt::RateLimited(limit)) if messages.is_empty() => {
-                    return Err(limit.into());
-                }
-                Err(Halt::RateLimited(_)) => {
-                    searched.push(LIMITED.to_owned());
-                    break;
-                }
-            },
+        let read_one = match get(&format!("{API}/messages/{}?format=raw", id.0)) {
+            Ok((404, _)) => Ok(Read::Gone),
+            Ok(fetched) => json::<Whole>("reading a message", fetched).map(Read::Whole),
+            Err(why) if why == LOST => {
+                let fetched = answer(
+                    get,
+                    "reading a message",
+                    &format!("{API}/messages/{}?format=minimal", id.0),
+                )?;
+                json::<Minimal>("reading a message", fetched).and_then(|minimal| {
+                    if minimal.size > CARRIED {
+                        Ok(Read::Oversized(minimal.size))
+                    } else {
+                        Err(Halt::Failed(Failure::Refused {
+                            what: "reading a message",
+                            why,
+                        }))
+                    }
+                })
+            }
+            Err(why) => Err(Halt::Failed(Failure::Refused {
+                what: "reading a message",
+                why,
+            })),
+        };
+        match read_one {
+            Ok(Read::Gone) => searched.push(format!("message {}: gone before it was read", id.0)),
+            Ok(Read::Oversized(bytes)) => searched.push(format!(
+                "message {}: {bytes} bytes, more than one answer carries: skipped",
+                id.0
+            )),
+            Ok(Read::Whole(whole)) => {
+                let raw = BASE64URL
+                    .decode(&whole.raw)
+                    .map_err(|_| Failure::Encoding {
+                        id: whole.id.0.clone(),
+                    })?;
+                messages.push(Message {
+                    leaf: leaf(&whole.labels),
+                    seen: ask.seen(&whole.labels),
+                    raw,
+                });
+            }
+            Err(Halt::Failed(failure)) => return Err(failure),
+            Err(Halt::RateLimited(limit)) if messages.is_empty() => {
+                return Err(limit.into());
+            }
+            Err(Halt::RateLimited(_)) => {
+                searched.push(LIMITED.to_owned());
+                break;
+            }
         }
         read += 1;
     }
