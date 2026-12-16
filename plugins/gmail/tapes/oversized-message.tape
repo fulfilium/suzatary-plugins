@@ -103,12 +103,13 @@ body = '{"historyId":"100"}'
 [[steps]]
 items = 1
 
-# A raw read that is lost for a message of 1200 bytes is not a size problem, so the pull fails.
+# A raw read that is lost for a message of 1200 bytes is not a size problem, so the search fails.
 [[steps]]
+ask = { older = [{ from = "bo@example.test" }, { subject = "Rota" }] }
 fails = "reading a message"
 
 [[steps.answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=from%3A%22bo%40example%2Etest%22%20subject%3A%22Rota%22"
 status = 200
 body = '{"messages":[{"id":"small1","threadId":"t3"}]}'
 
