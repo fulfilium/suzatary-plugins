@@ -26,8 +26,8 @@ because the host refuses a whole answer that holds any other scheme.
 
 ## What a deployment writes
 
-A lookup has no credential, no table and no schema, so its manifest has no `schema` and no
-`[setup]`. The deployment's `[[plugins]]` table declares the origin:
+A lookup has no credential and no table, so its manifest has no `[setup]`; its `schema` only
+names the query, because the manifest insists on one. The deployment's `[[plugins]]` table declares the origin:
 
 ```toml
 [[plugins]]

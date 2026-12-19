@@ -41,11 +41,6 @@
         # Every directory under plugins/ is a bundle, named by its directory.
         names = builtins.attrNames (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir ./plugins));
         manifest = name: lib.importTOML ./plugins/${name}/plugin.toml;
-        # A bundle's schema, when its manifest names one: a lookup has none.
-        schemas = name: lib.optional ((manifest name) ? schema) (manifest name).schema;
-        copySchemas = from: name: lib.concatMapStrings
-          (schema: "cp -L ${from}/${schema} \"$out/${name}/${schema}\"\n")
-          (schemas name);
 
         # Cargo hashes the `host:` line of `rustc -vV` into each build script and proc macro, and
         # each crate that uses one takes that hash into its own. Those hashes name every symbol and
@@ -66,7 +61,7 @@
         built = name:
           let
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
-            inherit (manifest name) component;
+            inherit (manifest name) component schema;
             # Cargo names the artifact after the library, with `_` where the package has `-`.
             artifact = lib.replaceStrings [ "-" ] [ "_" ] crate.name;
           in
@@ -86,7 +81,7 @@
               mkdir -p "$out/${name}"
               cp plugins/${name}/plugin.toml "$out/${name}/plugin.toml"
               cp target/wasm32-wasip2/release/${artifact}.wasm "$out/${name}/${component}"
-              ${copySchemas "plugins/${name}" name}
+              cp -L plugins/${name}/${schema} "$out/${name}/${schema}"
               cp -r plugins/${name}/tapes "$out/${name}/tapes"
             '';
           });
@@ -96,7 +91,7 @@
         hasCrate = name: builtins.pathExists ./plugins/${name}/Cargo.toml;
         shares = name:
           let
-            inherit (manifest name) component;
+            inherit (manifest name) component schema;
             fromName = lib.removeSuffix ".wasm" component;
             from = bundles.${fromName};
           in
@@ -104,7 +99,7 @@
             mkdir -p "$out/${name}"
             cp ${./plugins/${name}/plugin.toml} "$out/${name}/plugin.toml"
             cp ${from}/${fromName}/${component} "$out/${name}/${component}"
-            ${copySchemas "${from}/${fromName}" name}
+            cp ${from}/${fromName}/${schema} "$out/${name}/${schema}"
             cp -r ${./plugins/${name}/tapes} "$out/${name}/tapes"
           '';
         bundles = lib.genAttrs names (name: if hasCrate name then built name else shares name);
@@ -143,7 +138,7 @@
         # `sha256sum` prints them from the tree `plugins` builds.
         sums = pkgs.runCommand "SHA256SUMS" { } ''
           cd ${plugins}
-          sha256sum ${lib.concatMapStringsSep " " (name: lib.concatMapStringsSep " " (file: "${name}/${file}") ([ (manifest name).component ] ++ schemas name)) names} >"$out"
+          sha256sum ${lib.concatMapStringsSep " " (name: with manifest name; "${name}/${component} ${name}/${schema}") names} >"$out"
         '';
 
         # What `wit/contract.lock` says against the files: the vendored ones, and core's at the

@@ -9,7 +9,7 @@ publication of their builds.
 
     wit/                  the contract, vendored from core's app/wit/: the WIT, the reading
                           schemas, and contract.lock (core's commit and each file's sha256)
-    plugins/<name>/       one bundle each: plugin.toml, src/, <name>.schema (a lookup has none),
+    plugins/<name>/       one bundle each: plugin.toml, src/, <name>.schema,
                           tapes/, README.md
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
     SHA256SUMS            the digests of each bundle's component and schema

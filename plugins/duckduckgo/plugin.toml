@@ -1,5 +1,7 @@
 # The duckduckgo bundle: a web search over DuckDuckGo's HTML results page. A lookup holds no
-# credential and no table, so it has no `schema` and no `[setup]`: a deployment's `[[plugins]]`
-# table declares the origin (see README.md).
+# credential, so it has no `[setup]`: a deployment's `[[plugins]]` table declares the origin (see
+# README.md). The manifest insists on a `schema`; a lookup writes no table, so this one only names
+# the query it was asked.
 name = "duckduckgo"
 component = "duckduckgo.wasm"
+schema = "duckduckgo.schema"
