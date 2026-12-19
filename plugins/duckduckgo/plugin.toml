@@ -1,0 +1,5 @@
+# The duckduckgo bundle: a web search over DuckDuckGo's HTML results page. A lookup holds no
+# credential and no table, so it has no `schema` and no `[setup]`: a deployment's `[[plugins]]`
+# table declares the origin (see README.md).
+name = "duckduckgo"
+component = "duckduckgo.wasm"

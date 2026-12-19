@@ -177,6 +177,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "duckduckgo"
+version = "0.1.0"
+dependencies = [
+ "percent-encoding",
+ "wit-bindgen 0.62.0",
+]
+
+[[package]]
 name = "ed25519"
 version = "2.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
