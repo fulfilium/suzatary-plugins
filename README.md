@@ -12,7 +12,7 @@ publication of their builds.
     plugins/<name>/       one bundle each: plugin.toml, src/, <name>.schema,
                           tapes/, README.md
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
-    SHA256SUMS            the digests of each bundle's component and schema
+    SHA256SUMS            the digests of each bundle's component and schema (a lookup has none)
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
 
 `plugins/ics` is the calendar: it reads secret iCal links and emits one item per occurrence.

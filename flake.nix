@@ -5,7 +5,7 @@
     # The host at the commit `wit/contract.lock` names: its `plugin-check`, and its pins of nixpkgs,
     # crane and the Rust toolchain, so a plugin builds with the toolchain core builds its own with.
     # Move this url and the lock together.
-    suzatary-core.url = "github:fulfilium/suzatary-core/6bedd2359614517a21836a555f46806b4ff11b78";
+    suzatary-core.url = "github:fulfilium/suzatary-core/ea423ea61385e0bb56d1667e8e33e56f1e438bb5";
     nixpkgs.follows = "suzatary-core/nixpkgs";
     flake-utils.follows = "suzatary-core/flake-utils";
     crane.follows = "suzatary-core/crane";
@@ -41,6 +41,8 @@
         # Every directory under plugins/ is a bundle, named by its directory.
         names = builtins.attrNames (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir ./plugins));
         manifest = name: lib.importTOML ./plugins/${name}/plugin.toml;
+        # A sink or a source names a schema; a lookup writes no table and names none.
+        schemas = name: lib.optional ((manifest name) ? schema) (manifest name).schema;
 
         # Cargo hashes the `host:` line of `rustc -vV` into each build script and proc macro, and
         # each crate that uses one takes that hash into its own. Those hashes name every symbol and
@@ -61,7 +63,7 @@
         built = name:
           let
             crate = (lib.importTOML ./plugins/${name}/Cargo.toml).package;
-            inherit (manifest name) component schema;
+            inherit (manifest name) component;
             # Cargo names the artifact after the library, with `_` where the package has `-`.
             artifact = lib.replaceStrings [ "-" ] [ "_" ] crate.name;
           in
@@ -81,7 +83,7 @@
               mkdir -p "$out/${name}"
               cp plugins/${name}/plugin.toml "$out/${name}/plugin.toml"
               cp target/wasm32-wasip2/release/${artifact}.wasm "$out/${name}/${component}"
-              cp -L plugins/${name}/${schema} "$out/${name}/${schema}"
+              ${lib.concatMapStringsSep "\n" (schema: ''cp -L plugins/${name}/${schema} "$out/${name}/${schema}"'') (schemas name)}
               cp -r plugins/${name}/tapes "$out/${name}/tapes"
             '';
           });
@@ -91,7 +93,7 @@
         hasCrate = name: builtins.pathExists ./plugins/${name}/Cargo.toml;
         shares = name:
           let
-            inherit (manifest name) component schema;
+            inherit (manifest name) component;
             fromName = lib.removeSuffix ".wasm" component;
             from = bundles.${fromName};
           in
@@ -99,7 +101,7 @@
             mkdir -p "$out/${name}"
             cp ${./plugins/${name}/plugin.toml} "$out/${name}/plugin.toml"
             cp ${from}/${fromName}/${component} "$out/${name}/${component}"
-            cp ${from}/${fromName}/${schema} "$out/${name}/${schema}"
+            ${lib.concatMapStringsSep "\n" (schema: ''cp ${from}/${fromName}/${schema} "$out/${name}/${schema}"'') (schemas name)}
             cp -r ${./plugins/${name}/tapes} "$out/${name}/tapes"
           '';
         bundles = lib.genAttrs names (name: if hasCrate name then built name else shares name);
@@ -134,11 +136,11 @@
           '';
         };
 
-        # The digests a version is published by: each bundle's component and schema, as
+        # The digests a version is published by: each bundle's component and, where it has one, schema, as
         # `sha256sum` prints them from the tree `plugins` builds.
         sums = pkgs.runCommand "SHA256SUMS" { } ''
           cd ${plugins}
-          sha256sum ${lib.concatMapStringsSep " " (name: with manifest name; "${name}/${component} ${name}/${schema}") names} >"$out"
+          sha256sum ${lib.concatMapStringsSep " " (name: lib.concatMapStringsSep " " (file: "${name}/${file}") ([ (manifest name).component ] ++ schemas name)) names} >"$out"
         '';
 
         # What `wit/contract.lock` says against the files: the vendored ones, and core's at the

@@ -196,17 +196,17 @@
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1797689849,
-        "narHash": "sha256-LLAtuIcTYEtxGT1DsbWj0O5OMcJJUtdOxItvmP1/Ae0=",
+        "lastModified": 1797706012,
+        "narHash": "sha256-7tEUn6ABRtcVvHO4i2ZkKbNAnID1o99rgJHthByWQlI=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "6bedd2359614517a21836a555f46806b4ff11b78",
+        "rev": "ea423ea61385e0bb56d1667e8e33e56f1e438bb5",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "6bedd2359614517a21836a555f46806b4ff11b78",
+        "rev": "ea423ea61385e0bb56d1667e8e33e56f1e438bb5",
         "type": "github"
       }
     },

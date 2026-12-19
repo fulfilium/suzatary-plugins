@@ -1,1 +1,0 @@
-Schema(key='query', events=(Event(name='Asked', fields=(Field(name='query', type=Text()), Field(name='at', type=Instant()), Field(name='actor', type=Text()))),), registers=())
