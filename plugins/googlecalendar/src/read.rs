@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use ics::item::{DAY, INSTANT, Item, MAX_TEXT, Status, Table, When, Window, clipped, names};
+use ics::rest::{Calendars, Listed};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 
@@ -25,19 +26,6 @@ const MAX_PAGES: usize = 8;
 /// entries are on them, so they are read though the account does not own them.
 const PUBLIC_SUFFIX: &str = "@group.v.calendar.google.com";
 
-/// The calendars the account lists and reads: each one's name, as its items are made under, and
-/// Google's id.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Calendars(BTreeMap<String, String>);
-
-impl Calendars {
-    /// The names of the calendars.
-    #[must_use]
-    pub fn names(&self) -> Vec<String> {
-        self.0.keys().cloned().collect()
-    }
-}
-
 /// The calendars the account owns, and Google's public ones, named under `table` from the account's
 /// primary calendar, whose id is the account's address. A calendar another person shared with the
 /// account is not read: what the account attends there is also on a calendar it owns.
@@ -56,6 +44,8 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> 
     #[derive(Deserialize)]
     struct Entry {
         id: String,
+        /// The calendar's name.
+        summary: Option<String>,
         #[serde(default)]
         primary: bool,
         #[serde(rename = "accessRole")]
@@ -82,20 +72,19 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> 
             .ok_or("the calendar list has no primary calendar")?
             .id,
     );
-    Ok(Calendars(
-        list.items
-            .into_iter()
-            .filter(|entry| matches!(entry.role, Role::Owner) || entry.id.ends_with(PUBLIC_SUFFIX))
-            .map(|entry| {
-                let name = if entry.primary {
-                    account.primary()
-                } else {
-                    account.other(&entry.id)
-                };
-                (name, entry.id)
-            })
-            .collect(),
-    ))
+    Ok(list
+        .items
+        .into_iter()
+        .filter(|entry| matches!(entry.role, Role::Owner) || entry.id.ends_with(PUBLIC_SUFFIX))
+        .map(|entry| {
+            let name = if entry.primary {
+                account.primary()
+            } else {
+                account.other(&entry.id)
+            };
+            (name, Listed::new(entry.id, entry.summary.as_deref()))
+        })
+        .collect())
 }
 
 /// The occurrences in `window` of the calendar `name` (one of `calendars`), or why they could not
@@ -117,8 +106,7 @@ pub fn occurrences(
         #[serde(rename = "nextPageToken")]
         next: Option<String>,
     }
-    let id = calendars
-        .0
+    let Listed { id, name: called } = calendars
         .get(name)
         .ok_or("not a calendar of this account")?;
     let span = |at: NaiveDateTime| {
@@ -139,7 +127,7 @@ pub fn occurrences(
             if event.declined() {
                 continue;
             }
-            match event.item(name) {
+            match event.item(name, called) {
                 Ok(item) => {
                     found.insert((item.uid.clone(), item.occurrence.clone()), item);
                 }
@@ -262,7 +250,7 @@ impl Event {
     }
 
     /// The item for `calendar`, or why the event is left out.
-    fn item(&self, calendar: &str) -> Result<Item, String> {
+    fn item(&self, calendar: &str, name: &str) -> Result<Item, String> {
         let (Some(start), Some(end)) = (self.start, self.end) else {
             return Err("it has no start or no end".to_owned());
         };
@@ -299,7 +287,7 @@ impl Event {
             attendees,
             unnamed,
             status,
-            name: String::new(),
+            name: name.to_owned(),
         })
     }
 }
@@ -313,7 +301,7 @@ mod tests {
     fn calendars_are_named_as_the_core_names_them() {
         let list = br#"{"items":[
             {"id":"en.ada#holiday@group.v.calendar.example.test","accessRole":"owner"},
-            {"id":"ada@example.test","primary":true,"accessRole":"owner"}]}"#;
+            {"id":"ada@example.test","summary":"Ada","primary":true,"accessRole":"owner"}]}"#;
         let mut get = |_: &str| Ok((200, list.to_vec()));
         let found = calendars(&mut get, &Table::new("google")).unwrap();
         assert_eq!(
@@ -322,6 +310,12 @@ mod tests {
                 "PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST",
                 "PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST_68724291",
             ]
+        );
+        let called = |name| found.get(name).map(|listed| listed.name.as_str());
+        assert_eq!(called("PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST"), Some("Ada"));
+        assert_eq!(
+            called("PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST_68724291"),
+            Some("")
         );
     }
 }
