@@ -299,6 +299,7 @@ impl Event {
             attendees,
             unnamed,
             status,
+            name: String::new(),
         })
     }
 }

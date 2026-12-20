@@ -10,9 +10,9 @@ use sha2::{Digest as _, Sha256};
 
 /// The schema every item is in, by its content name: the hash of
 /// `wit/schemas/calendar.schema`'s text.
-pub const SCHEMA: &str = "71d06919a0112e1917770119830bb9e7d9873bd3c0a9ce208760a8f2fed3f868";
+pub const SCHEMA: &str = "bfa13e6b4a5826a7e78c62ac0f3daf64c5381ce2d26ee904516c961f3ede0621";
 
-/// The most characters of a title, a place or a UID kept.
+/// The most characters of a title, a place, a calendar name or a UID kept.
 pub const MAX_TEXT: usize = 500;
 
 /// How many attendees, by their place in the feed, may be named.
@@ -43,6 +43,8 @@ pub struct Item {
     pub unnamed: u32,
     /// `STATUS`.
     pub status: Status,
+    /// The name the provider gives the calendar, clipped to [`MAX_TEXT`], or `""` when it gives none.
+    pub name: String,
 }
 
 /// When an occurrence is: a span of UTC instants, or of whole days.
@@ -221,6 +223,7 @@ impl Item {
             ("attendees", attendees),
             ("unnamed", Value::int(i64::from(self.unnamed))),
             ("status", Value::str(self.status.as_str())),
+            ("name", Value::str(&self.name)),
         ];
         let fields = fields.map(|(name, value)| (name.to_owned(), value));
         print_literal(&Value::call("Learned", fields.into())).into_bytes()

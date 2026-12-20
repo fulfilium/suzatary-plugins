@@ -305,6 +305,7 @@ impl Zones {
                 attendees: names.clone(),
                 unnamed,
                 status,
+                name: String::new(),
             };
             out.insert((uid.to_owned(), item.occurrence.clone()), item);
         }
