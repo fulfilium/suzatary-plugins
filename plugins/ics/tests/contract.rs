@@ -9,7 +9,15 @@ use prodrome_declared::{Declaration, Declared};
 const CALENDAR: &str = include_str!("../../../wit/schemas/calendar.schema");
 
 /// The registers a calendar reads: a store is a calendar when its schema has every one.
-const REGISTERS: [&str; 6] = ["attendees", "place", "status", "title", "unnamed", "when"];
+const REGISTERS: [&str; 7] = [
+    "attendees",
+    "name",
+    "place",
+    "status",
+    "title",
+    "unnamed",
+    "when",
+];
 
 /// Each event as the contract reads it: an event of the calendar's schema, under the name
 /// [`SCHEMA`], that prints back to its own bytes and says the plugin `ics` wrote it.
@@ -58,6 +66,7 @@ fn an_item_the_host_would_refuse_is_refused() {
         attendees: vec!["Ada".to_owned()],
         unnamed: 0,
         status: Status::Confirmed,
+        name: String::new(),
     };
     let at = ics::item::at(chrono::DateTime::UNIX_EPOCH.naive_utc()).expect("an instant");
     let event = String::from_utf8(item.event(at, &Table::new("ics"))).expect("an event is text");

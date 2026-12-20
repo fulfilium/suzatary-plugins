@@ -2,6 +2,9 @@
 //! query, an answer that must be a 200 of one JSON shape, and a list read page by page up to a
 //! bound. Google's and Microsoft's readers differ in their paths and their events, not in this.
 
+use std::collections::BTreeMap;
+
+use crate::item::{MAX_TEXT, clipped};
 use crate::sync::Fetched;
 
 /// A request, as a path and query under the API's origin.
@@ -25,6 +28,50 @@ pub enum Reached {
     End,
     /// [`MAX_PAGES`] pages, with more left.
     Limit,
+}
+
+/// A calendar as its provider lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    /// The provider's id, which its requests are made under.
+    pub id: String,
+    /// The provider's name for the calendar, clipped to [`MAX_TEXT`], or `""` when it has none.
+    pub name: String,
+}
+
+impl Listed {
+    /// The calendar `id`, which the provider calls `name` if it calls it anything.
+    #[must_use]
+    pub fn new(id: String, name: Option<&str>) -> Self {
+        Self {
+            id,
+            name: clipped(name, MAX_TEXT).unwrap_or_default(),
+        }
+    }
+}
+
+/// The calendars an account lists and reads, each under the name its items are made under.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Calendars(BTreeMap<String, Listed>);
+
+impl FromIterator<(String, Listed)> for Calendars {
+    fn from_iter<I: IntoIterator<Item = (String, Listed)>>(calendars: I) -> Self {
+        Self(calendars.into_iter().collect())
+    }
+}
+
+impl Calendars {
+    /// The names its items are made under.
+    #[must_use]
+    pub fn names(&self) -> Vec<String> {
+        self.0.keys().cloned().collect()
+    }
+
+    /// The calendar made under `name`.
+    #[must_use]
+    pub fn get(&self, name: &str) -> Option<&Listed> {
+        self.0.get(name)
+    }
 }
 
 /// The one grant a sync reads through.

@@ -1,6 +1,6 @@
-# One invented account with one calendar, read over two pages of events: a recurring event's
-# instance, a tentative one in another offset, and an all-day one, with one event that has no
-# start left out. Every name and address here is made up.
+# One invented account with two calendars, Ada and Rota. Ada's is read over two pages of events: a
+# recurring event's instance, a tentative one in another offset, and an all-day one, with one event
+# that has no start left out. Rota's has one all-day event. Every name and address here is made up.
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
 headers = ["Accept"]
@@ -49,7 +49,7 @@ body = '{"access_token":"example-access-token","token_type":"Bearer","expires_in
 [[answers]]
 url = "https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250"
 status = 200
-body = '{"items":[{"id":"ada@example.test","summary":"Ada","primary":true,"accessRole":"owner"}]}'
+body = '{"items":[{"id":"ada@example.test","summary":"Ada","primary":true,"accessRole":"owner"},{"id":"rota@example.test","summary":"Rota","accessRole":"owner"}]}'
 
 [[answers]]
 url = "https://www.googleapis.com/calendar/v3/calendars/ada%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%2Cself%2CresponseStatus%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D03%2D01T00%3A00%3A00Z"
@@ -69,3 +69,9 @@ status = 200
 body = '''{"items":[
     {"id":"birthday1","iCalUID":"birthday@example.test","summary":"Ada's birthday","start":{"date":"2026-12-12"},"end":{"date":"2026-12-13"}},
     {"id":"nostart1","iCalUID":"nostart@example.test","summary":"No start"}]}'''
+
+[[answers]]
+url = "https://www.googleapis.com/calendar/v3/calendars/rota%40example%2Etest/events?singleEvents=true&orderBy=startTime&maxResults=250&fields=items%28id%2CiCalUID%2Cstatus%2Csummary%2Clocation%2Cstart%28date%2CdateTime%29%2Cend%28date%2CdateTime%29%2CoriginalStartTime%28date%2CdateTime%29%2Cattendees%28displayName%2Cself%2CresponseStatus%29%29%2CnextPageToken&timeMin=2026%2D11%2D22T00%3A00%3A00Z&timeMax=2027%2D03%2D01T00%3A00%3A00Z"
+status = 200
+body = '''{"items":[
+    {"id":"bins1","iCalUID":"bins@example.test","summary":"Bins out","start":{"date":"2026-12-08"},"end":{"date":"2026-12-09"}}]}'''

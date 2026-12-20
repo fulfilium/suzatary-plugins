@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use chrono::{NaiveDate, NaiveDateTime};
 use ics::item::{DAY, INSTANT, Item, MAX_TEXT, Status, Table, When, Window, clipped, names};
-use ics::rest::{Get, Page, Reached, paged};
+use ics::rest::{Calendars, Get, Listed, Page, Reached, paged};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 
@@ -18,7 +18,7 @@ const SERVICE: &str = "Graph";
 /// The fields of an event this plugin reads, and so the only ones Graph sends.
 const SELECT: &str = "id,iCalUId,transactionId,subject,location,start,end,isAllDay,isCancelled,showAs,responseStatus,originalStart,attendees";
 
-/// The calendars the account owns, as the names its items are made under. The account's address is
+/// The calendars the account owns, each under the name its items are made under, with Graph's id and name. The account's address is
 /// the owner of its default calendar; a calendar another person shared with the account has
 /// another owner and is not read, since what the account attends there is also on a calendar it
 /// owns.
@@ -26,10 +26,11 @@ const SELECT: &str = "id,iCalUId,transactionId,subject,location,start,end,isAllD
 /// # Errors
 /// Graph or the host refuses a request, an answer is not a calendar list, or the list is longer
 /// than [`ics::rest::MAX_PAGES`] pages, or the list has no default calendar.
-pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String> {
+pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Calendars, String> {
     #[derive(Deserialize)]
     struct Entry {
         id: String,
+        name: Option<String>,
         owner: Option<Owner>,
         #[serde(rename = "isDefaultCalendar", default)]
         default: bool,
@@ -38,7 +39,7 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String
     struct Owner {
         address: Option<String>,
     }
-    let first = "/v1.0/me/calendars?$select=id,owner,isDefaultCalendar&$top=100".to_owned();
+    let first = "/v1.0/me/calendars?$select=id,name,owner,isDefaultCalendar&$top=100".to_owned();
     let (entries, reached) = paged(get, SERVICE, first, |body| page(body, |entry: Entry| entry))?;
     match reached {
         Reached::End => {
@@ -51,7 +52,10 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String
             Ok(entries
                 .iter()
                 .filter(|entry| owner(entry).is_some_and(|it| it.eq_ignore_ascii_case(&account)))
-                .map(|entry| table.calendar(&entry.id))
+                .map(|entry| {
+                    let listed = Listed::new(entry.id.clone(), entry.name.as_deref());
+                    (table.calendar(&entry.id), listed)
+                })
                 .collect())
         }
         Reached::Limit => Err("the account lists more calendars than are read".to_owned()),
@@ -65,12 +69,14 @@ pub fn calendars(get: &mut Get<'_>, table: &Table) -> Result<Vec<String>, String
 /// Graph or the host refuses a request, or an answer is not a list of events.
 pub fn occurrences(
     get: &mut Get<'_>,
-    table: &Table,
+    calendars: &Calendars,
     name: &str,
     window: Window,
     said: &mut dyn FnMut(String),
 ) -> Result<Vec<Item>, String> {
-    let id = table.id(name).ok_or("not a calendar of this plugin")?;
+    let Listed { id, name: called } = calendars
+        .get(name)
+        .ok_or("not a calendar of this account")?;
     let span = |at: NaiveDateTime| {
         utf8_percent_encode(&format!("{}", at.format(INSTANT)), NON_ALPHANUMERIC).to_string()
     };
@@ -83,7 +89,7 @@ pub fn occurrences(
     let (events, reached) = paged(get, SERVICE, first, |body| page(body, |event: Event| event))?;
     let mut found: BTreeMap<(String, String), Item> = BTreeMap::new();
     for event in events.into_iter().filter(|event| !event.declined()) {
-        match event.item(name) {
+        match event.item(name, called) {
             Ok(item) => {
                 found.insert((item.uid.clone(), item.occurrence.clone()), item);
             }
@@ -274,7 +280,7 @@ impl Event {
     }
 
     /// The item for `calendar`, or why the event is left out.
-    fn item(&self, calendar: &str) -> Result<Item, String> {
+    fn item(&self, calendar: &str, name: &str) -> Result<Item, String> {
         let (Some(start), Some(end)) = (&self.start, &self.end) else {
             return Err("it has no start or no end".to_owned());
         };
@@ -341,6 +347,7 @@ impl Event {
             attendees,
             unnamed,
             status,
+            name: name.to_owned(),
         })
     }
 }
