@@ -30,7 +30,7 @@ status = 200
 body = '{"access_token":"example-access-token","refresh_token":"example-rotated-token","token_type":"Bearer","expires_in":3600}'
 
 [[answers]]
-url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id,owner,isDefaultCalendar&$top=100"
+url = "https://graph.microsoft.com/v1.0/me/calendars?$select=id,name,owner,isDefaultCalendar&$top=100"
 status = 200
 body = '''{"value":[{"id":"AAMkAdaExample=","owner":{"name":"Ada","address":"ada@example.test"},"isDefaultCalendar":true},{"id":"AAMkBoExample=","owner":{"name":"Ada","address":"ada@example.test"},"isDefaultCalendar":false}]}'''
 

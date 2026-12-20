@@ -3,6 +3,7 @@
 
 use graphcalendar::read::occurrences;
 use ics::item::{self, SCHEMA, Table};
+use ics::rest::{Calendars, Listed};
 use prodrome_data::event::{canonical, parse_event};
 use prodrome_data::schema::Schema as _;
 use prodrome_declared::{Declaration, Declared};
@@ -61,9 +62,15 @@ fn every_item_is_admitted_as_the_plugins_own() {
         day.and_time(chrono::NaiveTime::MIN),
         day.and_time(chrono::NaiveTime::MIN),
     );
+    let calendars: Calendars = [(
+        "PLUGIN_MICROSOFT_calendar".to_owned(),
+        Listed::new("AAMkAdaExample=".to_owned(), Some("Ada")),
+    )]
+    .into_iter()
+    .collect();
     let items = occurrences(
         &mut get,
-        &table,
+        &calendars,
         "PLUGIN_MICROSOFT_calendar",
         window,
         &mut |line| panic!("left out: {line}"),
