@@ -9,40 +9,45 @@ publication of their builds.
 
     wit/                  the contract, vendored from core's app/wit/: the WIT, the reading
                           schemas, and contract.lock (core's commit and each file's sha256)
-    plugins/<name>/       one bundle each: plugin.toml, src/, <name>.schema,
-                          tapes/, README.md
+    plugins/<name>/       one bundle each: plugin.toml, src/, tapes/, README.md, and a
+                          schema file (a lookup has none) and tests/ (a lookup has none)
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
     SHA256SUMS            the digests of each bundle's component and schema (a lookup has none)
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
 
-`plugins/ics` is the calendar: it reads secret iCal links and emits one item per occurrence.
+`plugins/ics` is the calendar: it reads secret iCal links and emits one event per occurrence.
 `plugins/imap-mailbox` is the mail component: it pulls an IMAP account folder by folder, for the
-bundles of the mail providers. `plugins/gmail` and `plugins/googlecalendar` read a Google account
+`microsoftmail` bundle. `plugins/gmail` and `plugins/googlecalendar` read a Google account
 over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
 (reach, headers, grant) a deployment writes for it. `plugins/graphcalendar` reads a Microsoft
 account's calendars over Microsoft Graph the same way, through a device-code grant.
 `plugins/ntfy` and `plugins/fcm` are sinks: each renders one push object as one request, to the ntfy relay and to FCM.
 `plugins/googlecalendarinsert` and `plugins/graphcalendarinsert` are sinks too: each renders one event object as one insert into a Google account's default calendar and a Microsoft account's.
 `plugins/duckduckgo` is a lookup: it answers one web search from DuckDuckGo's HTML results page.
+`plugins/weather` is a source: it reads one city's forecast from wttr.in.
 `plugins/microsoftmail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
 
 ## Write a plugin
 
 1. Clone this repository.
-2. Copy a bundle under `plugins/` to `plugins/<name>/`, and name its crate and its library
-   `<name>`. A bundle holds a manifest, a schema, a pure `sync.rs` with native tests, the guest
-   glue in `lib.rs`, and at least one tape. Every directory under `plugins/` is a package of the
-   flake, and a member of the workspace unless it has no `Cargo.toml` (`plugins/microsoftmail`).
-3. Write the pure step from (cursor, answers) to (items, cursor), as `plugins/ics/src/sync.rs`
-   does. Test it with `cargo test`.
+2. Copy a bundle of the same kind under `plugins/` to `plugins/<name>/`. A bundle holds a
+   manifest, a schema (a lookup has none), the crate's `src/`, `tests/` with a contract test
+   (`tests/contract.rs`), and at least one tape. The flake reads the crate's name and version
+   from `Cargo.toml`. Every directory under `plugins/` is a package of the flake, and a member
+   of the workspace unless it has no `Cargo.toml` (`plugins/microsoftmail`).
+3. Write the plugin's pure step in its own module of `src/`, with the guest glue in `lib.rs`:
+   `sync.rs` in `plugins/ics` and `plugins/weather`, `pull.rs` in `plugins/gmail`, `render.rs` in
+   `plugins/ntfy`. Test it with `cargo test`.
 4. Build the bundle with `nix build .#<name>`.
 5. Run `nix run .#check -- plugins/<name>`, core's `plugin-check` over the bundle as this tree
    builds it. It passes when it prints an admission record.
 6. Write the bundle's digests: `nix build .#sums && cp result SHA256SUMS`.
 7. Open a pull request. CI runs every check of the flake (each bundle built and checked, the
-   contract against its lock, `cargo test`, `cargo clippy -- -D warnings`, `cargo fmt --check`,
-   SHA256SUMS against the build) and builds each bundle a second time to compare its bytes.
+   contract against its lock, the test of `scripts/pr-scan.sh`, `cargo test`,
+   `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, SHA256SUMS against the
+   build) and builds each bundle a second time to compare its bytes. A second job compares
+   SHA256SUMS with the build on x86_64-linux and on aarch64-linux.
 
 The WIT, the reading schemas and `plugin-check` are the whole interface to the host: you never
 need to read Suzatary's code.
@@ -65,7 +70,7 @@ hold what is in it. Prefer "we" for what the authors did and "you" for what the 
 ## Tapes
 
 A tape is a recorded list of requests and answers in a bundle's `tapes/`, and stands in for the
-network when `plugin-check` and the native tests replay the plugin. It is plain text, and every
+network when `plugin-check` replays the plugin. It is plain text, and every
 byte of it is read before a merge. A tape recorded from a real account holds real names,
 addresses and subjects: cut it down to synthetic data (invented names, `example.test` domains)
 before you commit it.
@@ -78,6 +83,9 @@ whose `SHA256SUMS` holds its digests. Each push to `main` starts a workflow
 deployment, you name a bundle by that commit and those digests.
 
 ## The contract
+
+The contract is `suzatary:plugin@0.8.1` (`wit/plugin.wit`). `tests/contract.rs` of each crate
+that has tests holds the plugin's output to the vendored `wit/` files.
 
 `wit/` is core's `app/wit/` at the commit `wit/contract.lock` names, which we pin in the
 flake's `suzatary-core` input. To move to a new contract, copy core's `app/wit/` at the new commit,
