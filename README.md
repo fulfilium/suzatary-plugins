@@ -77,10 +77,9 @@ before you commit it.
 
 ## Versions
 
-A version of a plugin is a tag `<name>-v<version>`, the version in its `Cargo.toml`, at a commit
-whose `SHA256SUMS` holds its digests. Each push to `main` starts a workflow
-(`.github/workflows/publication.yml`) that builds every bundle into the binary cache. In a
-deployment, you name a bundle by that commit and those digests.
+Each push to `main` starts a workflow (`.github/workflows/publication.yml`) that builds every
+bundle into the binary cache. In a deployment, you name a bundle by a commit of this repository
+and the digests its `SHA256SUMS` holds.
 
 ## The contract
 
