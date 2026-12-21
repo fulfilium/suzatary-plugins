@@ -10,7 +10,7 @@ publication of their builds.
     wit/                  the contract, vendored from core's app/wit/: the WIT, the reading
                           schemas, and contract.lock (core's commit and each file's sha256)
     plugins/<name>/       one bundle each: plugin.toml, src/, tapes/, README.md, and a
-                          schema file (a lookup has none) and tests/ (a lookup has none)
+                          schema file (a lookup has none) and tests/ (duckduckgo and googlecalendar have none)
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
     SHA256SUMS            the digests of each bundle's component and schema (a lookup has none)
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
