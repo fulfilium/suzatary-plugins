@@ -10,7 +10,7 @@ publication of their builds.
     wit/                  the contract, vendored from core's app/wit/: the WIT, the reading
                           schemas, and contract.lock (core's commit and each file's sha256)
     plugins/<name>/       one bundle each: plugin.toml, src/, tapes/, README.md, and a
-                          schema file (a lookup has none) and tests/ (duckduckgo and googlecalendar have none)
+                          schema file (a lookup has none) and tests/ (googlecalendar has none)
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
     SHA256SUMS            the digests of each bundle's component and schema (a lookup has none)
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
@@ -23,7 +23,6 @@ over its REST API, through a grant the host signs in with: each README gives the
 account's calendars over Microsoft Graph the same way, through a device-code grant.
 `plugins/ntfy` and `plugins/fcm` are sinks: each renders one push object as one request, to the ntfy relay and to FCM.
 `plugins/googlecalendarinsert` and `plugins/graphcalendarinsert` are sinks too: each renders one event object as one insert into a Google account's default calendar and a Microsoft account's.
-`plugins/duckduckgo` is a lookup: it answers one web search from DuckDuckGo's HTML results page.
 `plugins/weather` is a source: it reads one city's forecast from wttr.in.
 `plugins/microsoftmail` is the Microsoft 365 mail bundle: it runs the `imap-mailbox` component, and has
 no crate of its own.
