@@ -9,10 +9,10 @@ publication of their builds.
 
     wit/                  the contract, vendored from core's app/wit/: the WIT, the reading
                           schemas, and contract.lock (core's commit and each file's sha256)
-    plugins/<name>/       one bundle each: plugin.toml, src/, tapes/, README.md, and a
-                          schema file (a lookup has none) and tests/ (googlecalendar has none)
+    plugins/<name>/       one bundle each: plugin.toml, src/, tapes/, README.md, a
+                          schema file and tests/ (googlecalendar has none)
     flake.nix             one package per plugin (.#<name>), .#check, the wasm32-wasip2 toolchain
-    SHA256SUMS            the digests of each bundle's component and schema (a lookup has none)
+    SHA256SUMS            the digests of each bundle's component and schema
     scripts/pr-scan.sh    the gate the maintainer runs before every merge
 
 `plugins/ics` is the calendar: it reads secret iCal links and emits one event per occurrence.
@@ -31,7 +31,7 @@ no crate of its own.
 
 1. Clone this repository.
 2. Copy a bundle of the same kind under `plugins/` to `plugins/<name>/`. A bundle holds a
-   manifest, a schema (a lookup has none), the crate's `src/`, `tests/` with a contract test
+   manifest, a schema, the crate's `src/`, `tests/` with a contract test
    (`tests/contract.rs`), and at least one tape. The flake reads the crate's name and version
    from `Cargo.toml`. Every directory under `plugins/` is a package of the flake, and a member
    of the workspace unless it has no `Cargo.toml` (`plugins/microsoftmail`).
