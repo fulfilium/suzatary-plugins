@@ -5,7 +5,7 @@
     # The host at the commit `wit/contract.lock` names: its `plugin-check`, and its pins of nixpkgs,
     # crane and the Rust toolchain, so a plugin builds with the toolchain core builds its own with.
     # Move this url and the lock together.
-    suzatary-core.url = "github:fulfilium/suzatary-core/8a59fbfd49c44f39fa7e65e314eb5127ba619bdf";
+    suzatary-core.url = "github:fulfilium/suzatary-core/5cea11e4f382289e2307cada58aa939735da7577";
     nixpkgs.follows = "suzatary-core/nixpkgs";
     flake-utils.follows = "suzatary-core/flake-utils";
     crane.follows = "suzatary-core/crane";

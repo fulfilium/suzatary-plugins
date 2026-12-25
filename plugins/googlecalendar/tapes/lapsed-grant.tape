@@ -1,6 +1,6 @@
 # A grant Google refuses: the token endpoint answers invalid_grant, the host cannot sign in, and
 # the sync fails before it has the calendar list. Every name here is made up.
-fails = "could not sign in: invalid_grant"
+fails = "its sign-in has ended"
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
 headers = ["Accept"]
