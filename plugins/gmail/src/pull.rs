@@ -66,7 +66,7 @@ impl Term {
 /// What a call is asked to pull.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
-    /// Every message not in spam or trash, from this day and onward from the cursor.
+    /// Every message of mail, from this day and onward from the cursor.
     Routine(Day),
     /// The newest messages that match every term.
     Older(Vec<Term>),
@@ -312,13 +312,30 @@ const BASE64URL: GeneralPurpose = GeneralPurpose::new(
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
+const SPAM: &str = "SPAM";
+
+/// The labels of what is not pulled as mail. A draft was never posted, and Gmail saves it as a new
+/// message each time.
+const NOT_MAIL: [&str; 3] = [SPAM, "TRASH", "DRAFT"];
+
 fn has(labels: &[String], label: &str) -> bool {
     labels.iter().any(|held| held == label)
 }
 
+/// The query of a search for mail that matches every term. A listing names no labels, so the query
+/// itself leaves drafts out; Gmail's search leaves out spam and trash unasked.
+fn search(terms: &[Term]) -> String {
+    let words: Vec<String> = terms
+        .iter()
+        .map(Term::text)
+        .chain(["-in:drafts".to_owned()])
+        .collect();
+    format!("q={}", encoded(&words.join(" ")))
+}
+
 /// The folder a message with these labels lands in.
 fn leaf(labels: &[String]) -> &'static str {
-    if has(labels, "SPAM") {
+    if has(labels, SPAM) {
         "Junk"
     } else if has(labels, "INBOX") {
         "INBOX"
@@ -538,12 +555,12 @@ fn locate(
         ) => backfill(get, *day, history, page.as_deref(), read, window)?,
         (Ask::Routine(_), Cursor::Caught { history }) => follow(get, history, window, searched)?,
         (Ask::Older(terms), held) => {
-            let q: Vec<String> = terms.iter().map(Term::text).collect();
-            let (stubs, _) = list(get, &format!("q={}", encoded(&q.join(" "))), None, window)?;
+            let (stubs, _) = list(get, &search(terms), None, window)?;
             Found::page(stubs, held)
         }
         (Ask::Junk, held) => {
-            let (stubs, _) = list(get, "labelIds=SPAM&includeSpamTrash=true", None, window)?;
+            let scope = format!("labelIds={SPAM}&includeSpamTrash=true");
+            let (stubs, _) = list(get, &scope, None, window)?;
             Found::page(stubs, held)
         }
     })
@@ -560,8 +577,7 @@ fn backfill(
     read: usize,
     window: NonZeroUsize,
 ) -> Result<Found, Halt> {
-    let scope = format!("q={}", encoded(&Term::Since(day).text()));
-    let (listed, next) = list(get, &scope, page, window)?;
+    let (listed, next) = list(get, &search(&[Term::Since(day)]), page, window)?;
     let stubs: Vec<Labelled> = listed.into_iter().skip(read).collect();
     let after = match next {
         Some(next) => Cursor::Backfill {
@@ -611,7 +627,7 @@ fn list(
     Ok((listed.messages, listed.next))
 }
 
-/// The messages added since `history` that are not in spam or trash, one page of records. The cursor moves to the last record
+/// The mail added since `history`, one page of records. The cursor moves to the last record
 /// taken, or to the mailbox's own history id when the page was the last.
 fn follow(
     get: &mut dyn FnMut(&str) -> Fetched,
@@ -641,7 +657,7 @@ fn follow(
             .added
             .into_iter()
             .map(|added| added.message)
-            .filter(|message| !has(&message.labels, "SPAM") && !has(&message.labels, "TRASH"))
+            .filter(|message| !NOT_MAIL.iter().any(|label| has(&message.labels, label)))
             .filter(|message| !seen.contains(&message.id.0))
             .collect();
         // The first record is always taken, so a pull never stands still on a record that is
