@@ -16,9 +16,12 @@ record is always taken, so a pull never stands still.
 
 | Ask | Takes | Cursor |
 |---|---|---|
-| `routine(day)` | the messages added to the history since the cursor, not in spam or trash; the first time, a listing from `day`, newest first, a page at a time | moves |
+| `routine(day)` | the messages added to the history since the cursor, not in spam, trash or drafts; the first time, a listing from `day`, newest first, a page at a time | moves |
 | `older(keys)` | the newest page of the matches | as it came |
 | `junk` | the newest page of the messages labelled `SPAM` | as it came |
+
+Drafts are not pulled: the history leaves out a message labelled `DRAFT`, and the first listing and
+an older search ask `-in:drafts`.
 
 A routine message lands unseen when Google labels it `UNREAD`, and an older or junk one lands
 seen. Its folder is `Junk` for `SPAM`, else `INBOX`, else `Sent`, else `All Mail`. The search keys
@@ -139,7 +142,7 @@ left. A message's `raw` is base64url in the answer's body. A tape holds invented
 | Tape | Shows |
 |---|---|
 | `raw-message` | a first listing, a message read as raw bytes, one gone before it was read, an older search and the spam sweep |
-| `history-page` | a page of history with spam and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
+| `history-page` | a page of history with spam, a draft and a repeat left out, the last page, a page of several records, a history id Google dropped (the first step lists the mailbox again) |
 | `junk-refused` | Google's 401 for the spam sweep, and a 403 `insufficientPermissions`, which end the pull; the failure names the reason Google gives |
 | `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the first pull |
 | `backfill-pages` | a first listing that ends on a next page, one message gone before it was read, and the next pull that ends it |

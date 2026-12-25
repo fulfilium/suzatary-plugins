@@ -73,7 +73,7 @@ status = 200
 body = '{"emailAddress":"ada@example.test","historyId":"100"}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24%20%2Din%3Adrafts"
 status = 200
 body = '{"messages":[{"id":"a1","threadId":"t1"},{"id":"a2","threadId":"t2"},{"id":"a3","threadId":"t3"},{"id":"a4","threadId":"t4"}]}'
 
@@ -98,7 +98,7 @@ status = 200
 body = '{"id":"a4","labelIds":["CATEGORY_UPDATES"],"raw":"RnJvbTogc2hvcEBleGFtcGxlLnRlc3QKVG86IGFkYUBleGFtcGxlLnRlc3QKU3ViamVjdDogWW91ciBvcmRlcgoKSXQgaGFzIHNoaXBwZWQuCg"}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=from%3A%22bo%40example%2Etest%22%20subject%3A%22Rota%22"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=from%3A%22bo%40example%2Etest%22%20subject%3A%22Rota%22%20%2Din%3Adrafts"
 status = 200
 body = '{"messages":[{"id":"a1","threadId":"t1"}]}'
 

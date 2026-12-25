@@ -1,5 +1,5 @@
-# One invented mailbox followed through its history from id 100: a page with more behind it (spam
-# and a repeated add left out), the last page, a page of several records, and a history id Gmail
+# One invented mailbox followed through its history from id 100: a page with more behind it (spam,
+# a draft and a repeated add left out), the last page, a page of several records, and a history id Gmail
 # no longer keeps. Every name and address here is made up.
 at = "2026-11-30T09:00:00Z"
 origins = ["https://oauth2.googleapis.com"]
@@ -74,9 +74,9 @@ status = 200
 body = '{"emailAddress":"ada@example.test","historyId":"100"}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=after%3A2026%2F11%2F24%20%2Din%3Adrafts"
 status = 200
-body = '{"messages":[{"id":"x0","threadId":"t0"},{"id":"b1","threadId":"t1"}]}'
+body = '{"messages":[{"id":"x0","threadId":"t0"},{"id":"b1","threadId":"t1"},{"id":"e1","threadId":"t2"}]}'
 
 [[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/x0?format=raw"
@@ -91,10 +91,15 @@ body = '{"id":"b1","labelIds":["INBOX","UNREAD"],"raw":"RnJvbTogYm9AZXhhbXBsZS50
 [[answers]]
 url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=100&historyTypes=messageAdded&maxResults=50"
 status = 200
-body = '{"history":[{"id":"110","messagesAdded":[{"message":{"id":"b1","labelIds":["INBOX","UNREAD"]}}]},{"id":"115","messagesAdded":[{"message":{"id":"b2","labelIds":["SPAM"]}}]},{"id":"120","messagesAdded":[{"message":{"id":"b1","labelIds":["INBOX","UNREAD"]}}]}],"nextPageToken":"more","historyId":"150"}'
+body = '{"history":[{"id":"110","messagesAdded":[{"message":{"id":"b1","labelIds":["INBOX","UNREAD"]}}]},{"id":"115","messagesAdded":[{"message":{"id":"b2","labelIds":["SPAM"]}}]},{"id":"120","messagesAdded":[{"message":{"id":"b1","labelIds":["INBOX","UNREAD"]}}]},{"id":"125","messagesAdded":[{"message":{"id":"e1","labelIds":["SENT"]}},{"message":{"id":"d1","labelIds":["DRAFT"]}}]}],"nextPageToken":"more","historyId":"150"}'
 
 [[answers]]
-url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=120&historyTypes=messageAdded&maxResults=50"
+url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/e1?format=raw"
+status = 200
+body = '{"id":"e1","labelIds":["SENT"],"raw":"RnJvbTogYWRhQGV4YW1wbGUudGVzdApUbzogYm9AZXhhbXBsZS50ZXN0ClN1YmplY3Q6IFJlOiBMdW5jaAoKWWVzLCBhdCBub29uLgo"}'
+
+[[answers]]
+url = "https://gmail.googleapis.com/gmail/v1/users/me/history?startHistoryId=125&historyTypes=messageAdded&maxResults=50"
 status = 200
 body = '{"historyId":"150"}'
 
@@ -130,11 +135,12 @@ body = '{"error":{"code":404}}'
 
 # From nothing, the pull lists the mailbox and is then caught up with its history id.
 [[steps]]
-items = 2
+items = 3
 
-# A page of records gives each added message once and leaves out spam.
+# A page of records gives each added message once and leaves out spam and a draft. The draft has
+# no answer, so reading it would fail the pull.
 [[steps]]
-items = 1
+items = 2
 
 # The last page, with no record, moves the cursor to the mailbox's own history id.
 [[steps]]
