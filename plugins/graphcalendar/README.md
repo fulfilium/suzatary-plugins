@@ -116,7 +116,7 @@ Graph's answer to each URL. A tape holds invented names and `example.test` addre
 | `events-page` | one page of events: an occurrence of a series, a tentative event (`showAs`), one tentatively accepted (`responseStatus`), an all-day one and a cancelled one, with an event that has no start left out |
 | `events-next-page` | a page that ends in `@odata.nextLink`, and the page that link names |
 | `transaction-id` | an event with a `transactionId`, which is its uid, and one without |
-| `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the sync with "could not sign in" |
+| `lapsed-grant` | a grant the token endpoint refuses (`invalid_grant`), which fails the sync with "its sign-in has ended" |
 | `calendar-refused` | a 403 for one calendar's events, which leaves that calendar as it was while the sync goes on |
 
 `tests/contract.rs` holds one item of each shape to the vendored calendar schema.

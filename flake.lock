@@ -65,6 +65,48 @@
         "type": "github"
       }
     },
+    "flake-utils_2": {
+      "inputs": {
+        "systems": "systems_2"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "ghc-wasm-meta": {
+      "inputs": {
+        "flake-utils": "flake-utils_2",
+        "nixpkgs": [
+          "suzatary-core",
+          "prodrome",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785396124,
+        "narHash": "sha256-Ia87e5XCkS20wbGWEhSaqC8ODnAFyhXkbEjZZApmZDQ=",
+        "ref": "refs/heads/master",
+        "rev": "cacae474e4abb8b41effa5e3170734d53c811954",
+        "revCount": 576,
+        "type": "git",
+        "url": "https://gitlab.haskell.org/haskell-wasm/ghc-wasm-meta.git"
+      },
+      "original": {
+        "rev": "cacae474e4abb8b41effa5e3170734d53c811954",
+        "type": "git",
+        "url": "https://gitlab.haskell.org/haskell-wasm/ghc-wasm-meta.git"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1790822859,
@@ -91,23 +133,24 @@
           "suzatary-core",
           "flake-utils"
         ],
+        "ghc-wasm-meta": "ghc-wasm-meta",
         "nixpkgs": [
           "suzatary-core",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797476498,
-        "narHash": "sha256-BEYQaDbyjNW5PFn2dE9THixVEKNANYAaE5xymn+O1uw=",
+        "lastModified": 1798098156,
+        "narHash": "sha256-jG94lqK1+yTl3/YstdTZIt3WX+X5JTBKd5sPnllkyRE=",
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "95a15254577fe2b26de8c9429e413d0a90c4ed5e",
+        "rev": "ce1755bc7b9ec529a514a4d151c871ab52a1d13f",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "prodrome",
-        "rev": "95a15254577fe2b26de8c9429e413d0a90c4ed5e",
+        "rev": "ce1755bc7b9ec529a514a4d151c871ab52a1d13f",
         "type": "github"
       }
     },
@@ -127,17 +170,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1797413169,
-        "narHash": "sha256-ZiX/AuTBDiUEcOEgsu6RXo1SqtvI8wJU7OzrQpbTnVA=",
+        "lastModified": 1798023384,
+        "narHash": "sha256-sHQZtun58+m7UnYQo9072kxG0XGl/vdVi5tj2IkbCoQ=",
         "owner": "fulfilium",
         "repo": "prosopon",
-        "rev": "3bffcaae58dea02edcdae6eb850f5ff3810652a4",
+        "rev": "149e2de214172424a22cb9802552e0b8cbde5a63",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "prosopon",
-        "rev": "3bffcaae58dea02edcdae6eb850f5ff3810652a4",
+        "rev": "149e2de214172424a22cb9802552e0b8cbde5a63",
         "type": "github"
       }
     },
@@ -196,21 +239,36 @@
         "typst-design": "typst-design"
       },
       "locked": {
-        "lastModified": 1797774185,
-        "narHash": "sha256-dyrmvU/74SDKkav1W8ysfgHCDuda57N4pFc3lKgUHpk=",
+        "lastModified": 1798198620,
+        "narHash": "sha256-TJI/RYE/hT3t2m+mrvHUIhiZutScgxcDlb5UO/xI8QE=",
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "8a59fbfd49c44f39fa7e65e314eb5127ba619bdf",
+        "rev": "5cea11e4f382289e2307cada58aa939735da7577",
         "type": "github"
       },
       "original": {
         "owner": "fulfilium",
         "repo": "suzatary-core",
-        "rev": "8a59fbfd49c44f39fa7e65e314eb5127ba619bdf",
+        "rev": "5cea11e4f382289e2307cada58aa939735da7577",
         "type": "github"
       }
     },
     "systems": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_2": {
       "locked": {
         "lastModified": 1681028828,
         "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",

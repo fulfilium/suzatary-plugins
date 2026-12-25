@@ -3,7 +3,7 @@
 at = "2026-11-30T09:00:00Z"
 origins = ["https://login.microsoftonline.com"]
 headers = ["Accept", "Prefer"]
-fails = "could not sign in"
+fails = "its sign-in has ended"
 
 [[reach]]
 origin = "https://graph.microsoft.com"
