@@ -2,5 +2,6 @@
 # The deployment's `[[plugins]]` table declares its reach, headers, grant and `reaches`, as
 # ../graphcalendar/README.md gives.
 name = "graphcalendarinsert"
+does = "Adding events to your Microsoft calendar"
 component = "graphcalendar_insert.wasm"
 schema = "graphcalendar-insert.schema"

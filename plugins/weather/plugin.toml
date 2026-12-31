@@ -1,5 +1,6 @@
 # The weather bundle: one city's forecast from wttr.in, in the weather store's reading schema.
 name = "weather"
+does = "Weather for {label}"
 component = "weather.wasm"
 schema = "weather.schema"
 

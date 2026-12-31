@@ -3,5 +3,6 @@
 # Its reach, headers and grant are declared by the deployment's `[[plugins]]` table, which
 # README.md gives.
 name = "google"
+does = "Events from your Google calendar"
 component = "googlecalendar.wasm"
 schema = "googlecalendar.schema"

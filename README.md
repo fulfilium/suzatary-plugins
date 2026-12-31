@@ -35,6 +35,10 @@ no crate of its own.
    (`tests/contract.rs`), and at least one tape. The flake reads the crate's name and version
    from `Cargo.toml`. Every directory under `plugins/` is a package of the flake, and a member
    of the workspace unless it has no `Cargo.toml` (`plugins/microsoftmail`).
+   In `plugin.toml`, `does` is one line saying what the bundle does for the person; the app's
+   Settings page names a connection by it. Where the `[setup]` asks for a label, write `{label}`
+   for that label (`Weather for {label}`); otherwise the host adds what tells two connections
+   apart in brackets after the line, so word it to read well with them.
 3. Write the plugin's pure step in its own module of `src/`, with the guest glue in `lib.rs`:
    `sync.rs` in `plugins/ics` and `plugins/weather`, `pull.rs` in `plugins/gmail`, `render.rs` in
    `plugins/ntfy`. Test it with `cargo test`.

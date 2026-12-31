@@ -2,6 +2,7 @@
 # own; the flake builds it from the bundle its `component` names. The account's server, grants and
 # submission are written into its table by Settings, from the `[setup]` below.
 name = "microsoftmail"
+does = "Your Microsoft 365 mail"
 component = "imap-mailbox.wasm"
 schema = "imap-mailbox.schema"
 
