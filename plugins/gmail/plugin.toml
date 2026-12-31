@@ -2,6 +2,7 @@
 # written into the deployment's `[[plugins]]` table by Settings, from the `[setup]` below; README.md
 # shows that table. The schema is the smallest, as every mailbox's is.
 name = "gmail"
+does = "Your Google mail"
 component = "gmail.wasm"
 schema = "gmail.schema"
 

@@ -2,5 +2,6 @@
 # The deployment's `[[plugins]]` table declares its reach, headers, grant and `reaches`, as
 # ../googlecalendar/README.md gives.
 name = "googlecalendarinsert"
+does = "Adding events to your Google calendar"
 component = "googlecalendar_insert.wasm"
 schema = "googlecalendar-insert.schema"
