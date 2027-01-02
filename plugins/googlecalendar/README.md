@@ -37,24 +37,21 @@ after its start, is left out and said. An attendee is named by Google's `display
 ## What a deployment writes
 
 Settings writes the `[[plugins]]` table from the bundle's `[setup]`, in the first of the two forms
-below; you write the second by hand. A table has a name of its own, which need not be the bundle's:
-both tables below are named `google`.
+below; you write the second by hand. A table has a name of its own: Settings takes the bundle's,
+and the second table below is named `google`.
 
 A table with its own sign-in carries the account's address and its own flow, and asks Google to
 read the calendars and nothing more:
 
 ```toml
 [[plugins]]
-name = "google"
+name = "googlecalendar"
 from = "plugins:<commit>#googlecalendar"
 component = "sha256:<hex>"
 schema = "sha256:<hex>"
 account = "ada@example.test"
+origins = ["https://www.googleapis.com"]
 headers = ["Accept"]
-
-[[plugins.reach]]
-origin = "https://www.googleapis.com"
-paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 
 [[plugins.grants]]
 name = "PLUGIN_GOOGLECALENDAR_ACCOUNT"
