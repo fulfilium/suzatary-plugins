@@ -102,8 +102,6 @@ paths = ["/v1.0/me/"]
 
 - **A path that is not a prefix.** The reach cannot name `/v1.0/me/calendars` alone, so it covers
   all of `/v1.0/me/`, and the `Calendars.Read` scope is what keeps the plugin out of the mail.
-- **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot offer
-  this bundle's grant; the table above is what a deployment writes by hand.
 
 ## Tapes
 

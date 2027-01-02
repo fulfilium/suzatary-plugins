@@ -10,6 +10,7 @@ schema = "gmail.schema"
 group = "mail"
 title = "a Google account"
 origins = ["https://gmail.googleapis.com"]
+headers = ["Accept"]
 params = [
   { name = "address", kind = "address" },
 ]

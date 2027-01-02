@@ -46,7 +46,8 @@ always means the ask is spent. See `src/cursor.rs`.
 ## What a deployment writes
 
 The bundle's `plugin.toml` names the component and the schema. What the component may reach is
-the deployment's `[[plugins]]` table. Settings writes this table from the bundle's `[setup]`:
+the deployment's `[[plugins]]` table. Settings writes it from the bundle's `[setup]`, all but the
+`calendar` part, which you add by hand where a `googlecalendar` table uses this grant:
 
 ```toml
 [[plugins]]
@@ -112,7 +113,8 @@ The plugin reads with GET alone and pushes nothing back: `gmi sync` pushed chang
 to Gmail as labels, and this plugin does not.
 
 The grant is the one Google sign-in for the account: the `googlecalendar` bundle names it (see its
-README) and takes the `calendar` part, so the account consents once. The host asks Google for a
+README) and takes the `calendar` part, so the account consents once. A `googlecalendar` table with a
+sign-in of its own names no grant of this one. The host asks Google for a
 part's scopes only, on each refresh, and refuses a sign-in whose kept grant lacks a part a bundle
 names; signing in again mends that. `include_granted_scopes` is left out, because one sign-in asks
 for both parts' scopes together.

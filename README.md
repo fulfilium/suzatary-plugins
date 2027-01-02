@@ -19,8 +19,10 @@ publication of their builds.
 `plugins/imap-mailbox` is the mail component: it pulls an IMAP account folder by folder, for the
 `microsoftmail` bundle. `plugins/gmail` and `plugins/googlecalendar` read a Google account
 over its REST API, through a grant the host signs in with: each README gives the `[[plugins]]` table
-(reach, headers, grant) a deployment writes for it. `plugins/graphcalendar` reads a Microsoft
-account's calendars over Microsoft Graph the same way, through a device-code grant.
+(reach, headers, grant) for it.
+`plugins/graphcalendar` reads a Microsoft account's calendars over Microsoft Graph the same way, through a device-code grant.
+A bundle's `[setup]` holds what Settings writes that table from: the origins, the headers, the
+parameters to ask for and the steps, one for each secret, choice, client or sign-in.
 `plugins/ntfy` and `plugins/fcm` are sinks: each renders one push object as one request, to the ntfy relay and to FCM.
 `plugins/googlecalendarinsert` and `plugins/graphcalendarinsert` are sinks too: each renders one event object as one insert into a Google account's default calendar and a Microsoft account's.
 `plugins/weather` is a source: it reads one city's forecast from wttr.in.

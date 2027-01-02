@@ -11,7 +11,7 @@ origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 
 [[grants]]
-name = "PLUGIN_GOOGLE_GOOGLE"
+name = "PLUGIN_GOOGLECALENDAR_ACCOUNT"
 purpose = ["read"]
 parts = ["calendar"]
 origin = "https://www.googleapis.com"
@@ -21,8 +21,8 @@ paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 kind = "auth-code"
 authorize = "https://accounts.google.com/o/oauth2/v2/auth"
 token = "https://oauth2.googleapis.com/token"
-client-id = "PLUGIN_GOOGLE_CLIENT_ID"
-client-secret = "PLUGIN_GOOGLE_CLIENT_SECRET"
+client-id = "PLUGIN_GOOGLECALENDAR_CLIENT_ID"
+client-secret = "PLUGIN_GOOGLECALENDAR_CLIENT_SECRET"
 
 [grants.flow.extra]
 access_type = "offline"
@@ -38,9 +38,9 @@ scopes = [
 ]
 
 [credentials]
-PLUGIN_GOOGLE_CLIENT_ID = "example-client-id"
-PLUGIN_GOOGLE_CLIENT_SECRET = "example-client-secret"
-PLUGIN_GOOGLE_GOOGLE = "calendar example-refresh-token"
+PLUGIN_GOOGLECALENDAR_CLIENT_ID = "example-client-id"
+PLUGIN_GOOGLECALENDAR_CLIENT_SECRET = "example-client-secret"
+PLUGIN_GOOGLECALENDAR_ACCOUNT = "calendar example-refresh-token"
 
 [[answers]]
 url = "https://oauth2.googleapis.com/token"
