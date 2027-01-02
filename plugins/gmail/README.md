@@ -46,7 +46,8 @@ always means the ask is spent. See `src/cursor.rs`.
 ## What a deployment writes
 
 The bundle's `plugin.toml` names the component and the schema. What the component may reach is
-the deployment's `[[plugins]]` table. Settings writes this table from the bundle's `[setup]`:
+the deployment's `[[plugins]]` table. Settings writes it from the bundle's `[setup]`, all but the
+`calendar` part, which you add by hand where a `googlecalendar` table uses this grant:
 
 ```toml
 [[plugins]]

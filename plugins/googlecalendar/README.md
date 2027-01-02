@@ -3,8 +3,8 @@
 A `source` component (contract 0.8) that reads each calendar of a Google account over Google's
 REST API and emits one event of the calendar's reading schema (`wit/schemas/calendar.schema`,
 which `googlecalendar.schema` links to) per occurrence in a window around today. The host signs
-in with the deployment's `google` grant and attaches the token to each request, so the component
-names the grant and never holds a token.
+in with the grant of the deployment's table and attaches the token to each request, so the
+component names the grant and never holds a token.
 
 ## The sync
 
@@ -28,13 +28,60 @@ is the primary calendar's id, which is the account's address, as the core's Goog
 `@` becomes `-at-` and `.` becomes `-`, then its ASCII letters are upper-cased and every character that is not
 an ASCII letter or digit becomes `_`; past 60 bytes it is the first 16 characters of that text's
 upper-case hex SHA-256. `<D>` is the first 8 characters of the upper-case hex SHA-256 of the
-calendar's id. The tables below are named `google`, so `ada@example.test` reads as
+calendar's id. In a table named `google`, `ada@example.test` reads as
 `PLUGIN_GOOGLE_ADA_AT_EXAMPLE_TEST`. A calendar list with no primary calendar ends the sync. An item's uid is the event's `iCalUID`, and its occurrence the original start of
 the instance, spelt as the iCal reader spells it. An event with no start, or an end that is not
 after its start, is left out and said. An attendee is named by Google's `displayName`, and
 `ics::item::names` counts the others, so no item names an address.
 
 ## What a deployment writes
+
+Settings writes the `[[plugins]]` table from the bundle's `[setup]`, in the first of the two forms
+below; you write the second by hand. A table has a name of its own, which need not be the bundle's:
+both tables below are named `google`.
+
+A table with its own sign-in carries the account's address and its own flow, and asks Google to
+read the calendars and nothing more:
+
+```toml
+[[plugins]]
+name = "google"
+from = "plugins:<commit>#googlecalendar"
+component = "sha256:<hex>"
+schema = "sha256:<hex>"
+account = "ada@example.test"
+headers = ["Accept"]
+
+[[plugins.reach]]
+origin = "https://www.googleapis.com"
+paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
+
+[[plugins.grants]]
+name = "PLUGIN_GOOGLECALENDAR_ACCOUNT"
+purpose = ["read"]
+parts = ["calendar"]
+origin = "https://www.googleapis.com"
+paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
+
+[plugins.grants.flow]
+kind = "auth-code"
+authorize = "https://accounts.google.com/o/oauth2/v2/auth"
+token = "https://oauth2.googleapis.com/token"
+client-id = "PLUGIN_GOOGLECALENDAR_CLIENT_ID"
+client-secret = "PLUGIN_GOOGLECALENDAR_CLIENT_SECRET"
+
+[plugins.grants.flow.extra]
+access_type = "offline"
+prompt = "consent"
+
+[[plugins.grants.flow.parts]]
+name = "calendar"
+sentence = "its calendar"
+scopes = ["https://www.googleapis.com/auth/calendar.readonly"]
+```
+
+A table can instead use the grant of a `gmail` table, so that the account signs in once for its
+mail and its calendar:
 
 ```toml
 [[plugins]]
@@ -61,8 +108,8 @@ paths = ["/calendar/v3/users/me/", "/calendar/v3/calendars/"]
 ```
 
 The insert sink, `googlecalendarinsert`, is a bundle of its own, since a component is one world.
-Its table names the same grant for sending and declares no flow: the `gmail` table's flow and its
-`calendar` part (which already holds `calendar.events.owned`) are the sign-in.
+Its table names the `gmail` table's grant for sending and declares no flow: that table's flow and
+its `calendar` part (which already holds `calendar.events.owned`) are the sign-in.
 
 ```toml
 [[plugins]]
@@ -85,18 +132,13 @@ origin = "https://www.googleapis.com"
 paths = ["/calendar/v3/calendars/"]
 ```
 
-The deployment's `gmail` table declares the flow, with a `mail` and a `calendar` part (see its README),
-so the account signs in once for both. The host asks for this part's scopes only, and refuses a
-sign-in whose kept grant lacks it; signing in again mends that.
+The deployment's `gmail` table declares the flow, with a `mail` and a `calendar` part (see its
+README). The host asks for this part's scopes only, and refuses a sign-in whose kept grant lacks it;
+signing in again mends that.
 
 The prefix `/calendar/v3/calendars/` covers every calendar's events, and also its ACL and settings
 reads, which the manifest cannot narrow in the middle of a path; the scopes bound what Google
 answers.
-
-## What contract 0.8 does not give it
-
-- **A grant in `[setup]`.** It offers a `secret` step and a `label` only, so Settings cannot
-  offer this bundle's grant; the table above is what a deployment writes by hand.
 
 ## Tapes
 
